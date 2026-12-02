@@ -281,6 +281,9 @@ namespace PåPinden.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
@@ -289,17 +292,16 @@ namespace PåPinden.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("OwnerId")
+                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("PhotoUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.HasKey("PostId");
+
+                    b.HasIndex("ApplicationUserId");
 
                     b.HasIndex("OwnerId");
 
@@ -460,9 +462,15 @@ namespace PåPinden.Migrations
 
             modelBuilder.Entity("PåPinden.Components.Models.Post", b =>
                 {
-                    b.HasOne("PåPinden.Components.Data.ApplicationUser", "Owner")
+                    b.HasOne("PåPinden.Components.Data.ApplicationUser", null)
                         .WithMany("Posts")
-                        .HasForeignKey("OwnerId");
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("PåPinden.Components.Data.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Owner");
                 });

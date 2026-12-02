@@ -1,10 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PåPinden.Components.Data;
 using PåPinden.Components.Models;
+using PåPinden.Interfaces;
 
-namespace PåPinden.Components.Services
+namespace PåPinden.Services
 {
-    public class ReactionService
+    public class ReactionService : IReactionService
     {
         private readonly PaaPindenDbContext _db;
 
@@ -53,7 +54,6 @@ namespace PåPinden.Components.Services
             await _db.SaveChangesAsync();
         }
 
-        // 3. DEL (Share)
         public async Task SharePostAsync(string userId, Guid postId)
         {
             var share = new Reaction
@@ -68,7 +68,6 @@ namespace PåPinden.Components.Services
             await _db.SaveChangesAsync();
         }
 
-        // 4. GEM (Save)
         public async Task SavePostAsync(string userId, Guid postId)
         {
             var existingSave = await _db.Reactions
