@@ -32,7 +32,6 @@ namespace PåPinden.Services
                 .ToListAsync();
         }
 
-        // 3. Opret et nyt opslag
         public async Task<Post> CreatePostAsync(string userId, string description, string photoUrl)
         {
             var post = new Post
@@ -41,7 +40,7 @@ namespace PåPinden.Services
                 OwnerId = userId,
                 Description = description,
                 PhotoUrl = photoUrl,
-               // Date = DateOnly.FromDateTime(DateTime.Now)
+                //Date = DateOnly.FromDateTime(DateTime.Now)
             };
 
             _db.Posts.Add(post);

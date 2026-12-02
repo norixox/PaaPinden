@@ -14,12 +14,11 @@ namespace PåPinden.Services
             _db = db;
         }
 
-        // 1. Følg en bruger
         public async Task FollowUserAsync(string followerId, string followingId)
         {
-            if (followerId == followingId) return; // Man må ikke følge sig selv
+            if (followerId == followingId) return; 
 
-            // Tjek om der allerede er en relation
+      
             var existingFollow = await _db.Follows
                 .FirstOrDefaultAsync(f => f.FollowerId == followerId && f.FollowingId == followingId);
 
@@ -29,7 +28,7 @@ namespace PåPinden.Services
                 {
                     FollowerId = followerId,
                     FollowingId = followingId,
-                    // Hvis I ikke har private profiler endnu, kan I bare sætte den til Accepted med det samme
+               
                     Status = FollowType.Pending,
                     Date = DateTime.Now
                 };
@@ -38,7 +37,7 @@ namespace PåPinden.Services
             }
         }
 
-        // 2. Unfollow en bruger
+       
         public async Task UnfollowUserAsync(string followerId, string followingId)
         {
             var follow = await _db.Follows
@@ -64,14 +63,13 @@ namespace PåPinden.Services
             }
         }
 
-        // 4. Tjek om en bruger allerede følger en anden (god til at skifte knap-udseende)
+
         public async Task<bool> IsFollowingAsync(string followerId, string followingId)
         {
             return await _db.Follows
                 .AnyAsync(f => f.FollowerId == followerId && f.FollowingId == followingId);
         }
 
-        // 5. Hent alle dem, der følger en bestemt bruger (Followers)
         public async Task<List<ApplicationUser>> GetFollowersAsync(string userId)
         {
             return await _db.Follows
@@ -80,7 +78,6 @@ namespace PåPinden.Services
                 .ToListAsync();
         }
 
-        // 6. Hent alle dem, som en bestemt bruger følger (Following)
         public async Task<List<ApplicationUser>> GetFollowingAsync(string userId)
         {
             return await _db.Follows

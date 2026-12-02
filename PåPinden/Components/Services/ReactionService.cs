@@ -93,7 +93,7 @@ namespace PåPinden.Services
             return await _db.Reactions
                 .Include(r => r.Post) //inkluder opslaget for at tjekke ejeren
                 .Include(r => r.User) //Inkluder brugeren for at se hvem der har reageret
-                .Where(r => r.Post.Owner!.Id == userId && r.UserId != userId)//Reaktioner på egne opslag, ikke ens egne
+                .Where(r => r.Post.Owner!.Id == userId && r.UserId != userId)
                 .OrderByDescending(r => r.Date)
                 .Take(20)
                 .ToListAsync();
