@@ -50,7 +50,6 @@ namespace PåPinden.Services
             }
         }
 
-        // 3. Accepter en følge-anmodning (til private profiler)
         public async Task AcceptFollowRequestAsync(string followerId, string followingId)
         {
             var follow = await _db.Follows
