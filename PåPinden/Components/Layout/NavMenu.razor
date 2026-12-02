@@ -1,4 +1,5 @@
-@implements IDisposable
+﻿@implements IDisposable
+
 @inject NavigationManager NavigationManager
 
 <div class="nav-menu">
@@ -12,6 +13,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
             <span>Feed</span>
         </NavLink>
+        
 
         <button class="nav-link action-link @(ActiveAction == "discover" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("discover")' aria-label="Discover and search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" /></svg>
@@ -111,3 +113,4 @@
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }
+

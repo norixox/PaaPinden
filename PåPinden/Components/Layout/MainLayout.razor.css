@@ -280,6 +280,9 @@
 .utility-popover {
     width: min(340px, calc(100vw - 32px));
     box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
     position: fixed;
     z-index: 15;
     top: 74px;

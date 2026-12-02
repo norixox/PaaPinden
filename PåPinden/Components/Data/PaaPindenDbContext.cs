@@ -31,6 +31,13 @@ namespace PåPinden.Components.Data
                 .WithMany(u => u.Followers)
                 .HasForeignKey(f => f.FollowingId)
                 .OnDelete(DeleteBehavior.Restrict); 
+
+            modelBuilder.Entity<Post>()
+                .HasOne(p => p.Owner)
+                .WithMany()
+                .HasForeignKey(p => p.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);  
+
         }
     }
 }

@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using PåPinden.Components;
 using PåPinden.Components.Account;
 using PåPinden.Components.Data;
+using PåPinden.Services;
+using PåPinden.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +16,10 @@ builder.Services.AddRazorComponents()
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
+
+builder.Services.AddScoped<IPostService, PostService>();
+builder.Services.AddScoped<IReactionService, ReactionService>();
+builder.Services.AddScoped<IFollowService, FollowService>(); 
 
 builder.Services.AddAuthentication(options =>
     {
