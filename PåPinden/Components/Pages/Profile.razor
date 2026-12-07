@@ -1,0 +1,96 @@
+@page "/profile"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject IPostService PostService
+@inject IReactionService ReactionService
+
+<PageTitle>Profile</PageTitle>
+
+<section class="profile-page">
+    <header class="profile-header">
+        <span class="profile-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
+        </span>
+        <div class="profile-name">
+            <h1>@DisplayName</h1>
+            <span>@@@username</span>
+        </div>
+    </header>
+
+    <nav class="profile-tabs" role="tablist" aria-label="Profile posts">
+        <a role="tab"
+           aria-selected="@(!IsSavedTab)"
+           class="profile-tab @(!IsSavedTab ? "active" : string.Empty)"
+           href="/profile">Posts <span>@posts.Count</span></a>
+        <a role="tab"
+           aria-selected="@IsSavedTab"
+           class="profile-tab @(IsSavedTab ? "active" : string.Empty)"
+           href="/profile?tab=saved">Saved <span>@savedPosts.Count</span></a>
+    </nav>
+
+    @if (!isLoading)
+    {
+        @if (VisiblePosts.Count == 0)
+        {
+            <p class="profile-empty">@(IsSavedTab ? "No saved posts." : "No posts yet.")</p>
+        }
+        else
+        {
+            <div class="profile-posts">
+                @foreach (var post in VisiblePosts)
+                {
+                    <article class="profile-post">
+                        @if (!string.IsNullOrWhiteSpace(post.PhotoUrl))
+                        {
+                            <img src="@post.PhotoUrl" alt="@post.Description" />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(post.Description))
+                        {
+                            <p>@post.Description</p>
+                        }
+                        <div class="post-meta">
+                            <span>@(string.IsNullOrWhiteSpace(post.Owner?.Name) ? post.Owner?.UserName : post.Owner.Name)</span>
+                            <time>@post.Date.ToString("d MMM yyyy")</time>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+</section>
+
+@code {
+    private List<Post> posts = [];
+    private List<Post> savedPosts = [];
+    private string? username;
+    private string? profileName;
+    private bool isLoading = true;
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private bool IsSavedTab => string.Equals(Tab, "saved", StringComparison.OrdinalIgnoreCase);
+    private string DisplayName => string.IsNullOrWhiteSpace(profileName) ? username ?? string.Empty : profileName;
+    private IReadOnlyList<Post> VisiblePosts => IsSavedTab ? savedPosts : posts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authenticationState.User);
+
+        if (user is not null)
+        {
+            username = user.UserName;
+            profileName = user.Name;
+            posts = await PostService.GetUserPostsAsync(user.Id);
+            savedPosts = await ReactionService.GetSavedPostsAsync(user.Id);
+        }
+
+        isLoading = false;
+    }
+}

@@ -1,0 +1,102 @@
+.manage-layout {
+    display: grid;
+    grid-template-columns: minmax(150px, 185px) minmax(0, 1fr);
+    align-items: start;
+    gap: 25px;
+}
+
+.manage-sidebar,
+.manage-body {
+    min-width: 0;
+}
+
+.manage-body {
+    padding: 3px 2px;
+}
+
+.manage-body ::deep h3 {
+    margin: 0 0 20px;
+    font-size: 1.5rem;
+}
+
+.manage-body ::deep h4 {
+    margin: 20px 0 12px;
+    font-size: 1.05rem;
+}
+
+.manage-body ::deep .manage-form {
+    max-width: 510px;
+}
+
+.manage-body ::deep .form-control {
+    border-color: #e4e6de;
+    border-radius: 11px;
+    background-color: #fff;
+    color: #252c26;
+    box-shadow: none;
+}
+
+.manage-body ::deep .form-control:focus {
+    border-color: #9cad98;
+    box-shadow: 0 0 0 3px rgba(82, 107, 86, 0.1);
+}
+
+.manage-body ::deep .form-floating > .form-control {
+    min-height: 56px;
+    padding: 1.5rem 0.85rem 0.5rem;
+}
+
+.manage-body ::deep .form-floating > label {
+    padding: 0.95rem 0.85rem;
+    color: #788078;
+    font-size: 0.84rem;
+}
+
+.manage-body ::deep .btn {
+    min-height: 42px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.manage-body ::deep .btn-primary {
+    border-color: #344b39;
+    background: #344b39;
+    color: #fff;
+}
+
+.manage-body ::deep .btn-primary:hover {
+    border-color: #263b2c;
+    background: #263b2c;
+}
+
+.manage-body ::deep .btn-danger {
+    border-color: #a35542;
+    background: #a35542;
+}
+
+.manage-body ::deep .text-danger {
+    color: #a35542 !important;
+    font-size: 0.78rem;
+}
+
+.manage-body ::deep .alert {
+    border-radius: 11px;
+    font-size: 0.84rem;
+}
+
+.manage-body ::deep .form-check-input:checked {
+    border-color: #526b56;
+    background-color: #526b56;
+}
+
+@media (max-width: 720px) {
+    .manage-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .manage-body {
+        padding: 0;
+    }
+}

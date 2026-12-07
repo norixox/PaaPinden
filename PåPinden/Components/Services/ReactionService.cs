@@ -87,13 +87,23 @@ namespace PåPinden.Services
             }
         }
 
+        public async Task<List<Post>> GetSavedPostsAsync(string userId)
+        {
+            return await _db.Reactions
+                .Where(r => r.UserId == userId && r.Type == ReactionType.Save)
+                .Include(r => r.Post)
+                .ThenInclude(post => post!.Owner)
+                .OrderByDescending(r => r.Date)
+                .Select(r => r.Post!)
+                .ToListAsync();
+        }
 
         public async Task<List<Reaction>> GetNotificationsAsync(string userId)
         {
             return await _db.Reactions
                 .Include(r => r.Post) //inkluder opslaget for at tjekke ejeren
                 .Include(r => r.User) //Inkluder brugeren for at se hvem der har reageret
-                .Where(r => r.Post.Owner!.Id == userId && r.UserId != userId)
+                .Where(r => r.Post != null && r.Post.Owner != null && r.Post.Owner.Id == userId && r.UserId != userId)
                 .OrderByDescending(r => r.Date)
                 .Take(20)
                 .ToListAsync();

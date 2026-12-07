@@ -50,6 +50,14 @@
     gap: 3px;
 }
 
+.topbar.account-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.account-main .route-surface {
+    margin-top: 0;
+}
+
 .eyebrow {
     display: block;
     color: var(--green);

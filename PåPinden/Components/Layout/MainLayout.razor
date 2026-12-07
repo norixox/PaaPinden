@@ -1,16 +1,21 @@
 ﻿@inherits LayoutComponentBase
 
+@inject NavigationManager NavigationManager
+
 <div class="app-shell">
     <aside class="sidebar-shell" aria-label="Main navigation">
         <NavMenu ActiveAction="@activeAction" OnAction="HandleNavigationAction" />
     </aside>
 
     <div class="workspace-shell">
-        <header class="topbar @(searchOpen ? "search-active" : string.Empty)">
-            <div class="topbar-copy">
-                <span class="eyebrow">Lorem ipsum</span>
-                <span class="topbar-title">Lorem ipsum dolor sit amet.</span>
-            </div>
+        <header class="topbar @(searchOpen ? "search-active" : string.Empty) @(IsAccountPage ? "account-topbar" : string.Empty)">
+            @if (!IsAccountPage)
+            {
+                <div class="topbar-copy">
+                    <span class="eyebrow">Lorem ipsum</span>
+                    <span class="topbar-title">Lorem ipsum dolor sit amet.</span>
+                </div>
+            }
 
             @if (searchOpen)
             {
@@ -49,15 +54,18 @@
             </section>
         }
 
-        <main class="main-grid">
+        <main class="main-grid @(IsAccountPage ? "account-main" : string.Empty)">
             <section class="feed-column" aria-label="Community feed">
-                <div class="feed-intro">
-                    <div class="feed-intro-copy">
-                        <span class="eyebrow">Lorem ipsum</span>
-                        <h1>Lorem ipsum dolor sit amet.</h1>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+                @if (!IsAccountPage)
+                {
+                    <div class="feed-intro">
+                        <div class="feed-intro-copy">
+                            <span class="eyebrow">Lorem ipsum</span>
+                            <h1>Lorem ipsum dolor sit amet.</h1>
+                            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+                        </div>
                     </div>
-                </div>
+                }
 
                 <article class="route-surface">
                     @Body
@@ -112,11 +120,25 @@
     private string searchQuery = string.Empty;
     private string composerText = string.Empty;
 
+    private bool IsAccountPage
+    {
+        get
+        {
+            var route = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            var queryIndex = route.IndexOf('?');
+            if (queryIndex >= 0)
+            {
+                route = route[..queryIndex];
+            }
+
+            return route.StartsWith("Account/", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     private string PanelTitle => activePanel switch
     {
         "notifications" => "Notifications",
         "messages" => "Messages",
-        "saved" => "Saved stitches",
         _ => "Your corner"
     };
 
@@ -124,7 +146,6 @@
     {
         "notifications" => "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         "messages" => "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
-        "saved" => "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         _ => "Lorem ipsum dolor sit amet."
     };
 
@@ -150,7 +171,6 @@
                 break;
             case "notifications":
             case "messages":
-            case "saved":
                 searchOpen = false;
                 composerOpen = false;
                 activePanel = action;

@@ -35,14 +35,14 @@
             <span>Messages</span>
         </button>
 
-        <button class="nav-link action-link @(ActiveAction == "saved" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("saved")' aria-label="Saved projects">
+        <a class="nav-link @(IsSavedPage ? "active" : string.Empty)" href="/profile?tab=saved" aria-label="Saved posts">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" /></svg>
             <span>Saved</span>
-        </button>
+        </a>
 
         <AuthorizeView>
             <Authorized>
-                <a class="nav-link" href="/Account/Manage" data-enhance-nav="false" aria-label="Your profile">
+                <a class="nav-link @(IsProfilePage && !IsSavedPage ? "active" : string.Empty)" href="/profile" aria-label="Your profile">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                     <span>Profile</span>
                 </a>
@@ -93,6 +93,10 @@
     public EventCallback<string> OnAction { get; set; }
 
     private string? currentUrl;
+    private string CurrentPath => currentUrl?.Split('?')[0] ?? string.Empty;
+    private bool IsProfilePage => CurrentPath.Equals("profile", StringComparison.OrdinalIgnoreCase);
+    private bool IsSavedPage => IsProfilePage
+        && currentUrl?.Contains("tab=saved", StringComparison.OrdinalIgnoreCase) == true;
 
     protected override void OnInitialized()
     {

@@ -19,6 +19,11 @@ namespace PåPinden.Components.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            //for at sikre, at email adresser er unikke i databasen :)
+            modelBuilder.Entity<ApplicationUser>()
+                .HasIndex(u => u.NormalizedEmail)
+                .IsUnique();
+
             // Konfigurer Follows-tabellen til at undgå cascade-delete konflikter
             modelBuilder.Entity<Follow>()
                 .HasOne(f => f.Follower)
@@ -30,14 +35,13 @@ namespace PåPinden.Components.Data
                 .HasOne(f => f.Following)
                 .WithMany(u => u.Followers)
                 .HasForeignKey(f => f.FollowingId)
-                .OnDelete(DeleteBehavior.Restrict); 
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Post>()
                 .HasOne(p => p.Owner)
                 .WithMany()
                 .HasForeignKey(p => p.OwnerId)
-                .OnDelete(DeleteBehavior.Restrict);  
-
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
