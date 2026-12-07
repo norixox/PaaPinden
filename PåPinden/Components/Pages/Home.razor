@@ -39,7 +39,7 @@
                 {
                     <h3>@post.Caption</h3>
                 }
-                <p>@post.Description</p>
+                <div class="post-description">@((MarkupString)post.Description)</div>
             </article>
         }
     }

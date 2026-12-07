@@ -1,65 +1,103 @@
 ﻿@using System.Security.Claims
+@using PåPinden.Components.Data
+@using PåPinden.Components.Models
 
+@rendermode InteractiveServer
 @inject IPostService PostService
-@inject IImageStorage Images
+@inject IImageStorage ImageStorage
+@inject IJSRuntime JSRuntime
+@inject PaaPindenDbContext Db
+@inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Navigation
 
-<div class="post-form">
-    <label>
-        Photo (max 5 MB)
-        <InputFile OnChange="e => file = e.File" accept="image/jpeg,image/png,image/gif,image/webp" />
-    </label>
-    <label>
-        Photo caption
-        <input type="text" maxlength="150" @bind="caption" />
-    </label>
-    <label>
-        Description
-        <textarea rows="4" maxlength="2000" @bind="description"></textarea>
-    </label>
+<MudTextField T="string" @bind-Value="caption" Label="Caption" Variant="Variant.Outlined" />
 
-    @if (error is not null)
-    {
-        <p class="post-error" role="alert">@error</p>
-    }
+<div class="toolbar">
+    <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Bold" />
+    <MudIconButton Icon="@Icons.Material.Filled.FormatItalic"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Italic" />
+    <MudIconButton Icon="@Icons.Material.Filled.FormatUnderlined"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Underline" />
 
-    <button type="button" class="btn btn-success" disabled="@saving" @onclick="PublishAsync">Publish</button>
+    <label class="color-btn">
+        <span style="border-bottom: 3px solid red;">A</span>
+        <input type="color" @onchange="ChangeColor" />
+    </label>
 </div>
 
-@code {
-    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
 
+<div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="Indsæt tekst...">
+    </div>
+
+<InputFile OnChange="OnFileSelected" accept="image/*" />
+<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Tertiary" OnClick="Submit">
+Submit
+</MudButton>
+
+@code {
+    private string? photoUrl;
+    private ElementReference editorRef;
     private string caption = string.Empty;
-    private string description = string.Empty;
-    private IBrowserFile? file;
-    private string? error;
     private bool saving;
 
-    private async Task PublishAsync()
+    private async Task Submit()
     {
-        var userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId is null || saving) return;
-
-        if (file is null && string.IsNullOrWhiteSpace(description))
-        {
-            error = "Add a photo or a description.";
-            return;
-        }
-
         saving = true;
-        error = null;
-        try
-        {
-            var photoUrl = file is null ? string.Empty : await Images.SaveAsync(file);
-            await PostService.CreatePostAsync(userId, caption, description, photoUrl);
 
-            // genindlæs feedet, så det nye opslag vises
-            Navigation.NavigateTo("/", forceLoad: true);
-        }
-        catch (InvalidOperationException ex)
+        var html = await JSRuntime.InvokeAsync<string>("editor.getHtml", editorRef);
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
         {
-            error = ex.Message;
             saving = false;
+            return; // ikke logget ind
         }
+
+        var post = new Post
+        {
+            Caption = caption,
+            Description = new Ganss.Xss.HtmlSanitizer().Sanitize(html),
+            PhotoUrl = photoUrl ?? string.Empty,
+            OwnerId = userId
+        };
+
+        Db.Posts.Add(post);
+        await Db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/");
     }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;   // den valgte fil (IBrowserFile)
+        photoUrl = await ImageStorage.SaveAsync(file);   // save filen
+    }
+
+    private async Task Bold()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.bold");
+    }
+
+    private async Task Italic()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.italic");
+    }
+
+    private async Task Underline()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.underline");
+    }
+    private async Task ChangeColor(ChangeEventArgs e)
+    {
+        await JSRuntime.InvokeVoidAsync("editor.color", e.Value?.ToString());
+    }
+
+
 }
+

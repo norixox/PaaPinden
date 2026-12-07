@@ -2,6 +2,7 @@
 using PåPinden.Components.Data;
 using PåPinden.Components.Models;
 using PåPinden.Interfaces;
+using Ganss.Xss;
 
 namespace PåPinden.Services
 {
@@ -34,13 +35,14 @@ namespace PåPinden.Services
 
         public async Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl)
         {
+            var sanitizer = new HtmlSanitizer();
             var post = new Post
             {
                 PostId = Guid.NewGuid(),
                 OwnerId = userId,
-                Caption = caption.Trim(),
-                Description = description.Trim(),
-                PhotoUrl = photoUrl
+                Caption = sanitizer.Sanitize(caption.Trim()),
+                Description = sanitizer.Sanitize(description.Trim()),
+                PhotoUrl = sanitizer.Sanitize(photoUrl.Trim()),
             };
 
             _db.Posts.Add(post);
