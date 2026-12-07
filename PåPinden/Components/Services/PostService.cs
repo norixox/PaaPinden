@@ -32,15 +32,15 @@ namespace PåPinden.Services
                 .ToListAsync();
         }
 
-        public async Task<Post> CreatePostAsync(string userId, string description, string photoUrl)
+        public async Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl)
         {
             var post = new Post
             {
                 PostId = Guid.NewGuid(),
                 OwnerId = userId,
-                Description = description,
-                PhotoUrl = photoUrl,
-                //Date = DateOnly.FromDateTime(DateTime.Now)
+                Caption = caption.Trim(),
+                Description = description.Trim(),
+                PhotoUrl = photoUrl
             };
 
             _db.Posts.Add(post);
@@ -48,8 +48,7 @@ namespace PåPinden.Services
 
             return post;
         }
-
-    
+            
         public async Task DeletePostAsync(Guid postId, string userId)
         {
             var post = await _db.Posts.FirstOrDefaultAsync(p => p.PostId == postId && p.OwnerId == userId);

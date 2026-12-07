@@ -1,4 +1,5 @@
 ﻿@page "/"
+@inject IPostService PostService
 
 <PageTitle>Feed</PageTitle>
 
@@ -21,7 +22,26 @@
     @if (showForYou)
     {
         <h2>For you</h2>
-        <p>Recommended posts will appear here.</p>
+        @if (!posts.Any())
+        {
+            <p>No posts yet.</p>
+        }
+        @foreach (var post in posts)
+        {
+            <article class="post-card">
+                <strong>@(post.Owner?.UserName?.Split('@')[0])</strong>
+                <small>@post.Date.ToString("dd.MM.yyyy")</small>
+                @if (!string.IsNullOrEmpty(post.PhotoUrl))
+                {
+                    <img src="@post.PhotoUrl" alt="@post.Caption" />
+                }
+                @if (!string.IsNullOrEmpty(post.Caption))
+                {
+                    <h3>@post.Caption</h3>
+                }
+                <p>@post.Description</p>
+            </article>
+        }
     }
     else
     {
@@ -32,6 +52,9 @@
 
 @code {
     private bool showForYou = true;
+    private List<Post> posts = new();
+
+    protected override async Task OnInitializedAsync() => posts = await PostService.GetFeedAsync();
 
     private void ShowForYou() => showForYou = true;
 

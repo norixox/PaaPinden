@@ -1,0 +1,65 @@
+﻿@using System.Security.Claims
+
+@inject IPostService PostService
+@inject IImageStorage Images
+@inject NavigationManager Navigation
+
+<div class="post-form">
+    <label>
+        Photo (max 5 MB)
+        <InputFile OnChange="e => file = e.File" accept="image/jpeg,image/png,image/gif,image/webp" />
+    </label>
+    <label>
+        Photo caption
+        <input type="text" maxlength="150" @bind="caption" />
+    </label>
+    <label>
+        Description
+        <textarea rows="4" maxlength="2000" @bind="description"></textarea>
+    </label>
+
+    @if (error is not null)
+    {
+        <p class="post-error" role="alert">@error</p>
+    }
+
+    <button type="button" class="btn btn-success" disabled="@saving" @onclick="PublishAsync">Publish</button>
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private string caption = string.Empty;
+    private string description = string.Empty;
+    private IBrowserFile? file;
+    private string? error;
+    private bool saving;
+
+    private async Task PublishAsync()
+    {
+        var userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null || saving) return;
+
+        if (file is null && string.IsNullOrWhiteSpace(description))
+        {
+            error = "Add a photo or a description.";
+            return;
+        }
+
+        saving = true;
+        error = null;
+        try
+        {
+            var photoUrl = file is null ? string.Empty : await Images.SaveAsync(file);
+            await PostService.CreatePostAsync(userId, caption, description, photoUrl);
+
+            // genindlæs feedet, så det nye opslag vises
+            Navigation.NavigateTo("/", forceLoad: true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+            saving = false;
+        }
+    }
+}

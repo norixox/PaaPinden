@@ -87,14 +87,16 @@
                 </div>
                 <button class="quiet-button" type="button" @onclick="CloseComposer" aria-label="Close composer">Close</button>
             </div>
-            <label class="visually-hidden" for="post-draft">Your project update</label>
-            <textarea id="post-draft" @bind="composerText" placeholder="Lorem ipsum dolor sit amet..." rows="5"></textarea>
-            <div class="composer-footer">
-                <span>A draft stays in this session.</span>
-                <button class="primary-button" type="button" @onclick="SaveDraft" disabled="@string.IsNullOrWhiteSpace(composerText)">Save draft</button>
+        <AuthorizeView>
+         <Authorized>
+                <CreatePostForm />
+         </Authorized>
+            <NotAuthorized>
+              <p><a href="Account/Login" data-enhance-nav="false">Sign in</a> to create a post.</p>
+          </NotAuthorized>
+        </AuthorizeView>
+                </section>
             </div>
-        </section>
-    </div>
 }
 
 <div id="blazor-error-ui" data-nosnippet>

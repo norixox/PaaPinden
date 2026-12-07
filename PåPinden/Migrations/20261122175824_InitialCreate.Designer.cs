@@ -298,10 +298,6 @@ namespace PåPinden.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.HasKey("PostId");
 
                     b.HasIndex("OwnerId");

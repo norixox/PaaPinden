@@ -6,7 +6,7 @@ namespace PåPinden.Interfaces
     {
         Task<List<Post>> GetFeedAsync();
         Task<List<Post>> GetUserPostsAsync(string userId);
-        Task<Post> CreatePostAsync(string userId, string description, string photoUrl);
+        Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl);
         Task DeletePostAsync(Guid postId, string userId);
         Task<Post?> GetPostByIdAsync(Guid postId);
     }

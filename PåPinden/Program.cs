@@ -19,7 +19,8 @@ builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuth
 
 builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IReactionService, ReactionService>();
-builder.Services.AddScoped<IFollowService, FollowService>(); 
+builder.Services.AddScoped<IFollowService, FollowService>();
+builder.Services.AddScoped<IImageStorage, ImageStorage>();
 
 builder.Services.AddAuthentication(options =>
     {
@@ -60,6 +61,7 @@ else
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseStaticFiles();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
