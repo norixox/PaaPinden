@@ -12,8 +12,8 @@ using PåPinden.Components.Data;
 namespace PåPinden.Migrations
 {
     [DbContext(typeof(PaaPindenDbContext))]
-    [Migration("20261202120221_FixCascadePathsAgain")]
-    partial class FixCascadePathsAgain
+    [Migration("20261208105900_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

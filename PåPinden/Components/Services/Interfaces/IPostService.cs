@@ -4,7 +4,8 @@ namespace PåPinden.Interfaces
 {
     public interface IPostService
     {
-        Task<List<Post>> GetFeedAsync();
+        Task<List<Post>> GetFollowingFeedAsync(string userId);
+        Task<List<Post>> GetForYouAsync();
         Task<List<Post>> GetUserPostsAsync(string userId);
         Task<Post> CreatePostAsync(string userId, string description, string photoUrl);
         Task DeletePostAsync(Guid postId, string userId);
