@@ -38,7 +38,6 @@ namespace PåPinden.Services
                 .ToListAsync();
         }
 
-        //henter en bestemt brugers opslag til profil
         public async Task<List<Post>> GetUserPostsAsync(string userId)
         {
             return await _db.Posts
