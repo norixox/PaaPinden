@@ -1,5 +1,8 @@
 @inherits LayoutComponentBase
-@inject NavigationManager Navigation
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject IUserDirectoryService UserDirectory
+@inject ILogger<MainLayout> Logger
 
 <MudThemeProvider />
 <MudPopoverProvider />
@@ -10,18 +13,36 @@
     </aside>
 
     <div class="workspace-shell">
-        <header class="topbar @(searchOpen ? "search-active" : string.Empty)">
-            <div class="topbar-copy">
-                <span class="eyebrow">Lorem ipsum</span>
-                <span class="topbar-title">Lorem ipsum dolor sit amet.</span>
-            </div>
+        <header class="topbar @(searchOpen ? "search-active" : string.Empty) @(IsAccountPage ? "account-topbar" : string.Empty)">
+            @if (!IsAccountPage)
+            {
+                <div class="topbar-copy">
+                    <span class="eyebrow">Lorem ipsum</span>
+                    <span class="topbar-title">Lorem ipsum dolor sit amet.</span>
+                </div>
+            }
 
             @if (searchOpen)
             {
-                <div class="search-box">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
-                    <input @bind="searchQuery" @bind:event="oninput" type="search" placeholder="Search knitting topics..." aria-label="Search knitting topics" />
-                    <button class="quiet-button search-close" type="button" @onclick="CloseSearch" aria-label="Close search">Close</button>
+                <div class="search-area">
+                    <form class="search-box" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+                        <input @ref="searchInput" value="@searchQuery" @oninput="OnSearchInput" @onkeydown="OnSearchKeyDown" type="search" autocomplete="off" placeholder="Search posts and users..." aria-label="Search posts and users" aria-autocomplete="list" aria-expanded="@(userSuggestions.Count > 0)" />
+                        <button class="quiet-button search-submit" type="submit">Search</button>
+                        <button class="quiet-button search-close" type="button" @onclick="CloseSearch" aria-label="Close search">Close</button>
+                    </form>
+                    @if (userSuggestions.Count > 0)
+                    {
+                        <div class="search-suggestions" role="listbox" aria-label="User suggestions">
+                            @foreach (var suggestion in userSuggestions)
+                            {
+                                <button class="search-suggestion" type="button" role="option" @onclick="() => OpenUserProfile(suggestion.Id)">
+                                    <UserAvatar Size="small" />
+                                    <span>@suggestion.Name</span>
+                                </button>
+                            }
+                        </div>
+                    }
                 </div>
             }
             else
@@ -33,7 +54,7 @@
             }
 
             <div class="topbar-actions">
-                <button class="icon-button create-button" type="button" @onclick="OpenComposer" aria-label="Create a post" title="Create a post">
+                <button class="icon-button create-button" type="button" @onclick="OpenCreatePost" aria-label="Create a post" title="Create a post">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg>
                 </button>
             </div>
@@ -53,55 +74,26 @@
             </section>
         }
 
-        <main class="main-grid">
+        <main class="main-grid @(IsAccountPage ? "account-main" : string.Empty)">
             <section class="feed-column" aria-label="Community feed">
-                <div class="feed-intro">
-                    <div class="feed-intro-copy">
-                        <span class="eyebrow">Lorem ipsum</span>
-                        <h1>Lorem ipsum dolor sit amet.</h1>
-                        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+                @if (!IsAccountPage)
+                {
+                    <div class="feed-intro">
+                        <div class="feed-intro-copy">
+                            <span class="eyebrow">Lorem ipsum</span>
+                            <h1>Lorem ipsum dolor sit amet.</h1>
+                            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+                        </div>
                     </div>
-                </div>
+                }
 
                 <article class="route-surface">
                     @Body
                 </article>
-
-                @if (draftSaved)
-                {
-                    <div class="draft-status" role="status">
-                        <span class="status-dot"></span>
-                        Draft saved for this session.
-                    </div>
-                }
             </section>
         </main>
     </div>
 </div>
-
-@* @if (composerOpen)
-{
-    <div class="composer-backdrop" @onclick="CloseComposer">
-        <section class="composer-dialog" role="dialog" aria-modal="true" aria-labelledby="composer-title" @onclick:stopPropagation="true">
-            <div class="composer-heading">
-                <div>
-                    <span class="eyebrow">Lorem ipsum</span>
-                    <h2 id="composer-title">Lorem ipsum dolor sit amet.</h2>
-                </div>
-                <button class="quiet-button" type="button" @onclick="CloseComposer" aria-label="Close composer">Close</button>
-            </div>
-        <AuthorizeView>
-         <Authorized>
-                <CreatePostForm />
-         </Authorized>
-            <NotAuthorized>
-              <p><a href="Account/Login" data-enhance-nav="false">Sign in</a> to create a post.</p>
-          </NotAuthorized>
-        </AuthorizeView>
-                </section>
-            </div>
-}
-*@
 
 <div id="blazor-error-ui" data-nosnippet>
     <span>An unexpected error occurred.</span>
@@ -111,18 +103,44 @@
 
 @code {
     private bool searchOpen;
-    private bool composerOpen;
-    private bool draftSaved;
     private string? activeAction;
     private string? activePanel;
     private string searchQuery = string.Empty;
-    private string composerText = string.Empty;
+    private List<UserSuggestion> userSuggestions = [];
+    private ElementReference searchInput;
+    private CancellationTokenSource? suggestionsCancellation;
+    private bool focusSearchAfterRender;
+
+    private sealed record UserSuggestion(string Id, string Name);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusSearchAfterRender)
+        {
+            focusSearchAfterRender = false;
+            await searchInput.FocusAsync();
+        }
+    }
+
+    private bool IsAccountPage
+    {
+        get
+        {
+            var route = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            var queryIndex = route.IndexOf('?');
+            if (queryIndex >= 0)
+            {
+                route = route[..queryIndex];
+            }
+
+            return route.StartsWith("Account/", StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     private string PanelTitle => activePanel switch
     {
         "notifications" => "Notifications",
         "messages" => "Messages",
-        "saved" => "Saved stitches",
         _ => "Your corner"
     };
 
@@ -130,35 +148,30 @@
     {
         "notifications" => "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         "messages" => "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
-        "saved" => "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         _ => "Lorem ipsum dolor sit amet."
     };
 
     private void HandleNavigationAction(string action)
     {
-        if (action == "feed")
-        {
-            ResetInteractionState();
-            return;
-        }
-
         activeAction = action;
         activePanel = null;
 
         switch (action)
         {
+            case "feed":
+                ResetInteractionState();
+                break;
             case "discover":
-                searchOpen = !searchOpen;
-                composerOpen = false;
+                searchOpen = true;
+                focusSearchAfterRender = true;
+                NavigationManager.NavigateTo("/discover");
                 break;
             case "create":
-                OpenComposer();
+                OpenCreatePost();
                 break;
             case "notifications":
             case "messages":
-            case "saved":
                 searchOpen = false;
-                composerOpen = false;
                 activePanel = action;
                 break;
         }
@@ -169,35 +182,112 @@
         activeAction = null;
         activePanel = null;
         searchOpen = false;
-        composerOpen = false;
     }
 
     private void OpenSearch()
     {
         searchOpen = true;
-        composerOpen = false;
-        activePanel = null;
         activeAction = "discover";
+        activePanel = null;
+        focusSearchAfterRender = true;
+        NavigationManager.NavigateTo("/discover");
+    }
+
+    private async Task OnSearchInput(ChangeEventArgs args)
+    {
+        searchQuery = args.Value?.ToString() ?? string.Empty;
+        CancelSuggestionsSearch();
+        userSuggestions.Clear();
+
+        var term = searchQuery.Trim();
+        if (term.Length < 2)
+        {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        suggestionsCancellation = cancellation;
+
+        try
+        {
+            await Task.Delay(180, cancellation.Token);
+            var results = await UserDirectory.SearchAsync(term, limit: 6, cancellationToken: cancellation.Token);
+
+            if (ReferenceEquals(suggestionsCancellation, cancellation))
+            {
+                userSuggestions = results
+                    .Select(user => new UserSuggestion(user.Id, user.Name))
+                    .ToList();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not load user search suggestions.");
+            userSuggestions.Clear();
+        }
+        finally
+        {
+            if (ReferenceEquals(suggestionsCancellation, cancellation))
+            {
+                suggestionsCancellation.Dispose();
+                suggestionsCancellation = null;
+            }
+        }
+    }
+
+    private void OnSearchKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            userSuggestions.Clear();
+        }
+    }
+
+    private void OpenUserProfile(string userId)
+    {
+        CancelSuggestionsSearch();
+        userSuggestions.Clear();
+        searchOpen = false;
+        activeAction = null;
+        NavigationManager.NavigateTo($"/users/{Uri.EscapeDataString(userId)}");
+    }
+
+    private void SubmitSearch()
+    {
+        activeAction = "discover";
+        activePanel = null;
+        CancelSuggestionsSearch();
+        userSuggestions.Clear();
+        var term = searchQuery.Trim();
+        var url = string.IsNullOrEmpty(term)
+            ? "/discover"
+            : NavigationManager.GetUriWithQueryParameters("/discover", new Dictionary<string, object?> { ["q"] = term });
+        NavigationManager.NavigateTo(url);
     }
 
     private void CloseSearch()
     {
         searchOpen = false;
+        searchQuery = string.Empty;
         activeAction = null;
+        CancelSuggestionsSearch();
+        userSuggestions.Clear();
+
+        if (NavigationManager.ToBaseRelativePath(NavigationManager.Uri).StartsWith("discover", StringComparison.OrdinalIgnoreCase))
+        {
+            NavigationManager.NavigateTo("/discover");
+        }
     }
 
-    private void OpenComposer()
+    private void OpenCreatePost()
     {
-        searchOpen = false;
-        activePanel = null;
         activeAction = "create";
-        Navigation.NavigateTo("createpost");
-    }
-
-    private void CloseComposer()
-    {
-        composerOpen = false;
-        activeAction = null;
+        activePanel = null;
+        searchOpen = false;
+        NavigationManager.NavigateTo("/createpost");
     }
 
     private void ClosePanel()
@@ -206,13 +296,12 @@
         activeAction = null;
     }
 
-    private void SaveDraft()
+    private void CancelSuggestionsSearch()
     {
-        if (!string.IsNullOrWhiteSpace(composerText))
-        {
-            draftSaved = true;
-            composerOpen = false;
-            activeAction = null;
-        }
+        suggestionsCancellation?.Cancel();
+        suggestionsCancellation?.Dispose();
+        suggestionsCancellation = null;
     }
+
+    public void Dispose() => CancelSuggestionsSearch();
 }

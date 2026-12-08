@@ -1,14 +1,10 @@
 ﻿@using System.Security.Claims
-@using PåPinden.Components.Data
-@using PåPinden.Components.Models
-
-@rendermode InteractiveServer
 @inject IPostService PostService
 @inject IImageStorage ImageStorage
 @inject IJSRuntime JSRuntime
-@inject PaaPindenDbContext Db
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Navigation
+@inject ILogger<CreatePostForm> Logger
 
 <MudTextField T="string" @bind-Value="caption" Label="Caption" Variant="Variant.Outlined" />
 
@@ -34,7 +30,11 @@
     </div>
 
 <InputFile OnChange="OnFileSelected" accept="image/*" />
-<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Tertiary" OnClick="Submit">
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger" role="alert">@errorMessage</p>
+}
+<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Tertiary" Disabled="@saving" OnClick="Submit">
 Submit
 </MudButton>
 
@@ -43,34 +43,42 @@ Submit
     private ElementReference editorRef;
     private string caption = string.Empty;
     private bool saving;
+    private string? errorMessage;
 
     private async Task Submit()
     {
-        saving = true;
-
-        var html = await JSRuntime.InvokeAsync<string>("editor.getHtml", editorRef);
-
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrEmpty(userId))
+        if (saving)
         {
-            saving = false;
-            return; // ikke logget ind
+            return;
         }
 
-        var post = new Post
+        saving = true;
+        errorMessage = null;
+        try
         {
-            Caption = caption,
-            Description = new Ganss.Xss.HtmlSanitizer().Sanitize(html),
-            PhotoUrl = photoUrl ?? string.Empty,
-            OwnerId = userId
-        };
+            var html = await JSRuntime.InvokeAsync<string>("editor.getHtml", editorRef);
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        Db.Posts.Add(post);
-        await Db.SaveChangesAsync();
+            if (string.IsNullOrEmpty(userId))
+            {
+                Navigation.NavigateTo("/Account/Login", forceLoad: true);
+                return;
+            }
 
-        Navigation.NavigateTo("/");
+            await PostService.CreatePostAsync(userId, caption, html, photoUrl ?? string.Empty);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to create a post.");
+            errorMessage = "The post could not be saved. Please try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+
     }
 
     private async Task OnFileSelected(InputFileChangeEventArgs e)

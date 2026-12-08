@@ -1,0 +1,112 @@
+@page "/profile"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IUserDirectoryService UserDirectory
+@inject IPostService PostService
+@inject IReactionService ReactionService
+
+<PageTitle>Profile</PageTitle>
+
+<section class="profile-page">
+    <header class="profile-header">
+        <UserAvatar Size="large" />
+        <h1>@DisplayName</h1>
+    </header>
+
+    <nav class="profile-tabs" aria-label="Profile posts">
+        <a class="profile-tab @(!IsSavedTab ? "active" : string.Empty)" aria-current="@(!IsSavedTab ? "page" : null)" href="/profile">Posts <span>@posts.Count</span></a>
+        <a class="profile-tab @(IsSavedTab ? "active" : string.Empty)" aria-current="@(IsSavedTab ? "page" : null)" href="/profile?tab=saved">Saved <span>@savedPosts.Count</span></a>
+    </nav>
+
+    @if (isLoading)
+    {
+        <p class="profile-empty">Loading posts...</p>
+    }
+    else if (VisiblePosts.Count == 0)
+    {
+        <p class="profile-empty">@(IsSavedTab ? "No saved posts." : "No posts yet.")</p>
+    }
+    else
+    {
+        <div class="profile-posts">
+            @foreach (var post in VisiblePosts)
+            {
+                <article class="profile-post">
+                    <a class="profile-post-author" href="@GetUserProfileUrl(post.OwnerId)">
+                        <UserAvatar Size="small" />
+                        <span>@GetDisplayName(post)</span>
+                    </a>
+                    @if (!string.IsNullOrWhiteSpace(post.PhotoUrl))
+                    {
+                        <img src="@post.PhotoUrl" alt="@post.Caption" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(post.Caption))
+                    {
+                        <h2>@post.Caption</h2>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(post.Description))
+                    {
+                        <div class="profile-description">@((MarkupString)post.Description)</div>
+                    }
+                    <time datetime="@post.Date.ToString("yyyy-MM-dd")">@post.Date.ToString("d MMM yyyy")</time>
+                    @if (IsSavedTab)
+                    {
+                        <div class="profile-post-actions">
+                            <button type="button" class="profile-unsave" @onclick="() => UnsavePostAsync(post.PostId)">Unsave</button>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<Post> posts = [];
+    private List<Post> savedPosts = [];
+    private string? profileName;
+    private string? userId;
+    private bool isLoading = true;
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private bool IsSavedTab => string.Equals(Tab, "saved", StringComparison.OrdinalIgnoreCase);
+    private string DisplayName => string.IsNullOrWhiteSpace(profileName) ? "Maker" : profileName;
+    private IReadOnlyList<Post> VisiblePosts => IsSavedTab ? savedPosts : posts;
+
+    private static string GetDisplayName(Post post) =>
+        string.IsNullOrWhiteSpace(post.Owner?.Name) ? "Maker" : post.Owner.Name;
+
+    private static string GetUserProfileUrl(string userId) => $"/users/{Uri.EscapeDataString(userId)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = currentUserId is null ? null : await UserDirectory.FindByIdAsync(currentUserId);
+
+        if (user is not null)
+        {
+            userId = user.Id;
+            profileName = user.Name;
+            posts = await PostService.GetUserPostsAsync(user.Id);
+            savedPosts = await ReactionService.GetSavedPostsAsync(user.Id);
+        }
+
+        isLoading = false;
+    }
+
+    private async Task UnsavePostAsync(Guid postId)
+    {
+        if (userId is null)
+        {
+            return;
+        }
+
+        await ReactionService.UnsavePostAsync(userId, postId);
+        savedPosts.RemoveAll(post => post.PostId == postId);
+    }
+}
