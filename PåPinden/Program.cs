@@ -6,6 +6,7 @@ using PåPinden.Components.Account;
 using PåPinden.Components.Data;
 using PåPinden.Services;
 using PåPinden.Interfaces;
+using PåPinden.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,8 +20,8 @@ builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuth
 
 builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IReactionService, ReactionService>();
-builder.Services.AddScoped<IFollowService, FollowService>(); 
-
+builder.Services.AddScoped<IFollowService, FollowService>();
+builder.Services.AddSignalR();
 builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
@@ -65,6 +66,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+app.MapHub<ChatHub>("/chathub");
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
