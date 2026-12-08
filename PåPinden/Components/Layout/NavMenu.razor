@@ -1,5 +1,4 @@
-﻿@implements IDisposable
-
+@implements IDisposable
 @inject NavigationManager NavigationManager
 
 <div class="nav-menu">
@@ -13,7 +12,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
             <span>Feed</span>
         </NavLink>
-        
 
         <button class="nav-link action-link @(ActiveAction == "discover" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("discover")' aria-label="Discover and search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" /></svg>
@@ -42,10 +40,10 @@
 
         <AuthorizeView>
             <Authorized>
-                <a class="nav-link" href="/Account/Manage" data-enhance-nav="false" aria-label="Your profile">
+                <NavLink class="nav-link" href="Account/Manage" @onclick='() => InvokeAction("feed")' aria-label="Your profile">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                     <span>Profile</span>
-                </a>
+                </NavLink>
             </Authorized>
         </AuthorizeView>
     </nav>
@@ -54,13 +52,13 @@
         <AuthorizeView>
             <Authorized>
                 <div class="account-card">
-                    <a href="/Account/Manage" class="account-link" data-enhance-nav="false" title="Manage your account">
+                    <NavLink href="Account/Manage" class="account-link" title="Manage your account">
                         <span class="account-avatar" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                         </span>
                         <span class="account-name">@context.User.Identity?.Name</span>
-                    </a>
-                    <form action="/Account/Logout" method="post">
+                    </NavLink>
+                    <form action="Account/Logout" method="post">
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
                         <button type="submit" class="logout-button" title="Sign out" aria-label="Sign out">
@@ -71,13 +69,13 @@
             </Authorized>
             <NotAuthorized>
                 <div class="account-card signed-out">
-                    <a class="account-link" href="/Account/Login" data-enhance-nav="false">
+                    <NavLink class="account-link" href="Account/Login">
                         <span class="account-avatar" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                         </span>
                         <span class="account-name">Sign in</span>
-                    </a>
-                    <a class="join-link" href="/Account/Register" data-enhance-nav="false">Join</a>
+                    </NavLink>
+                    <NavLink class="join-link" href="Account/Register">Join</NavLink>
                 </div>
             </NotAuthorized>
         </AuthorizeView>
@@ -113,4 +111,3 @@
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }
-

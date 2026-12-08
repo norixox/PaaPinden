@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 @rendermode InteractiveServer
 @inject IPostService PostService
 @inject AuthenticationStateProvider AuthStateProvider
@@ -24,79 +24,40 @@
     <!--CascadingValue så PostCard kan se CurrentUserId -->
     <CascadingValue Value="CurrentUserId">
 
+<PageTitle>Feed</PageTitle>
+
+<div class="feed-tabs" role="group" aria-label="Choose feed">
+    <button type="button"
+            class="feed-tab @(showForYou ? "active" : string.Empty)"
+            aria-pressed="@(showForYou ? "true" : "false")"
+            @onclick="ShowForYou">
+        For you
+    </button>
+    <button type="button"
+            class="feed-tab @(!showForYou ? "active" : string.Empty)"
+            aria-pressed="@(!showForYou ? "true" : "false")"
+            @onclick="ShowFeed">
+        Feed
+    </button>
+</div>
+
+<section class="feed-content" aria-live="polite">
     @if (showForYou)
     {
         <h2>For you</h2>
-
-        @if (Posts.Count == 0)
-        {
-            <p>Recommended posts will appear here. There is no posts yet.</p>
-        }
-        else
-        {
-            @foreach (var post in Posts)
-            {
-                <PostCard Post="post"/>
-            }
-        }
+        <p>Recommended posts will appear here.</p>
     }
     else
     {
         <h2>Feed</h2>
-
-        @if (Posts.Count == 0)
-        {
-            <p>Recent posts from accounts you follow will appear here. There is no posts yet.</p>
-        }
-        else
-        {
-            @foreach (var post in Posts)
-            {
-                <PostCard Post="post"/>
-            }
-
-        }
+        <p>Recent posts from accounts you follow will appear here.</p>
     }
-
-    </CascadingValue>
 </section>
 
 @code {
     private bool showForYou = true;
 
-    private List<Post> Posts = new List<Post>();
-    private string CurrentUserId = "";
+    private void ShowForYou() => showForYou = true;
 
-    protected override async Task OnInitializedAsync()
-    {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        if (authState.User.Identity?.IsAuthenticated == true)
-        {
-            CurrentUserId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
-        }
-        await LoadPosts(); 
-    }
-    private async Task LoadPosts()
-    {
-        if (showForYou)
-        {
-            Posts = await PostService.GetForYouAsync();
-        }
-        else
-        {
-            Posts = await PostService.GetFollowingFeedAsync(CurrentUserId); 
-        }
-    }
-
-    private async Task ShowForYou()
-    {
-        showForYou = true;
-        await LoadPosts();
-    }
-
-    private async Task ShowFeed()
-    {
-        showForYou = false;
-        await LoadPosts();
-    }
+    private void ShowFeed() => showForYou = false;
 }
