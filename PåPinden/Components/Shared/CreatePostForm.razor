@@ -1,0 +1,103 @@
+﻿@using System.Security.Claims
+@using PåPinden.Components.Data
+@using PåPinden.Components.Models
+
+@rendermode InteractiveServer
+@inject IPostService PostService
+@inject IImageStorage ImageStorage
+@inject IJSRuntime JSRuntime
+@inject PaaPindenDbContext Db
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<MudTextField T="string" @bind-Value="caption" Label="Caption" Variant="Variant.Outlined" />
+
+<div class="toolbar">
+    <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Bold" />
+    <MudIconButton Icon="@Icons.Material.Filled.FormatItalic"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Italic" />
+    <MudIconButton Icon="@Icons.Material.Filled.FormatUnderlined"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Underline" />
+
+    <label class="color-btn">
+        <span style="border-bottom: 3px solid red;">A</span>
+        <input type="color" @onchange="ChangeColor" />
+    </label>
+</div>
+
+
+<div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="Indsæt tekst...">
+    </div>
+
+<InputFile OnChange="OnFileSelected" accept="image/*" />
+<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Tertiary" OnClick="Submit">
+Submit
+</MudButton>
+
+@code {
+    private string? photoUrl;
+    private ElementReference editorRef;
+    private string caption = string.Empty;
+    private bool saving;
+
+    private async Task Submit()
+    {
+        saving = true;
+
+        var html = await JSRuntime.InvokeAsync<string>("editor.getHtml", editorRef);
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            saving = false;
+            return; // ikke logget ind
+        }
+
+        var post = new Post
+        {
+            Caption = caption,
+            Description = new Ganss.Xss.HtmlSanitizer().Sanitize(html),
+            PhotoUrl = photoUrl ?? string.Empty,
+            OwnerId = userId
+        };
+
+        Db.Posts.Add(post);
+        await Db.SaveChangesAsync();
+
+        Navigation.NavigateTo("/");
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;   // den valgte fil (IBrowserFile)
+        photoUrl = await ImageStorage.SaveAsync(file);   // save filen
+    }
+
+    private async Task Bold()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.bold");
+    }
+
+    private async Task Italic()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.italic");
+    }
+
+    private async Task Underline()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.underline");
+    }
+    private async Task ChangeColor(ChangeEventArgs e)
+    {
+        await JSRuntime.InvokeVoidAsync("editor.color", e.Value?.ToString());
+    }
+
+
+}
+

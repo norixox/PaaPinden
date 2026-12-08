@@ -6,6 +6,7 @@ using PåPinden.Components.Account;
 using PåPinden.Components.Data;
 using PåPinden.Services;
 using PåPinden.Interfaces;
+using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,13 +14,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddMudServices();
+
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
 builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IReactionService, ReactionService>();
-builder.Services.AddScoped<IFollowService, FollowService>(); 
+builder.Services.AddScoped<IFollowService, FollowService>();
+builder.Services.AddScoped<IImageStorage, ImageStorage>();
 
 builder.Services.AddAuthentication(options =>
     {
@@ -60,6 +64,7 @@ else
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseStaticFiles();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
