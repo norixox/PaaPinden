@@ -1,4 +1,7 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@inject IPostService PostService
+@inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>Feed</PageTitle>
 
@@ -18,22 +21,82 @@
 </div>
 
 <section class="feed-content" aria-live="polite">
+    <!--CascadingValue så PostCard kan se CurrentUserId -->
+    <CascadingValue Value="CurrentUserId">
+
     @if (showForYou)
     {
         <h2>For you</h2>
-        <p>Recommended posts will appear here.</p>
+
+        @if (Posts.Count == 0)
+        {
+            <p>Recommended posts will appear here. There is no posts yet.</p>
+        }
+        else
+        {
+            @foreach (var post in Posts)
+            {
+                <PostCard Post="post"/>
+            }
+        }
     }
     else
     {
         <h2>Feed</h2>
-        <p>Recent posts from accounts you follow will appear here.</p>
+
+        @if (Posts.Count == 0)
+        {
+            <p>Recent posts from accounts you follow will appear here. There is no posts yet.</p>
+        }
+        else
+        {
+            @foreach (var post in Posts)
+            {
+                <PostCard Post="post"/>
+            }
+
+        }
     }
+
+    </CascadingValue>
 </section>
 
 @code {
     private bool showForYou = true;
 
-    private void ShowForYou() => showForYou = true;
+    private List<Post> Posts = new List<Post>();
+    private string CurrentUserId = "";
 
-    private void ShowFeed() => showForYou = false;
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            CurrentUserId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+        }
+        await LoadPosts(); //henter første fane (Foryou)
+    }
+    private async Task LoadPosts()
+    {
+        if (showForYou)
+        {
+            Posts = await PostService.GetForYouAsync();
+        }
+        else
+        {
+            Posts = await PostService.GetFollowingFeedAsync(CurrentUserId); 
+        }
+    }
+
+    private async Task ShowForYou()
+    {
+        showForYou = true;
+        await LoadPosts();
+    }
+
+    private async Task ShowFeed()
+    {
+        showForYou = false;
+        await LoadPosts();
+    }
 }
