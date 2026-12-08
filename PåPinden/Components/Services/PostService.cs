@@ -27,7 +27,7 @@ namespace PåPinden.Services
         {
             return await _db.Posts
                 .Include(p => p.Owner)
-                .Where(p => p.Owner!.Id == userId)
+                .Where(p => p.OwnerId == userId)
                 .OrderByDescending(p => p.Date)
                 .ToListAsync();
         }

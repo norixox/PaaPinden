@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@inject NavigationManager NavigationManager
 
 @inject NavigationManager NavigationManager
 
@@ -70,40 +71,10 @@
                 <article class="route-surface">
                     @Body
                 </article>
-
-                @if (draftSaved)
-                {
-                    <div class="draft-status" role="status">
-                        <span class="status-dot"></span>
-                        Draft saved for this session.
-                    </div>
-                }
             </section>
-
         </main>
     </div>
 </div>
-
-@if (composerOpen)
-{
-    <div class="composer-backdrop" @onclick="CloseComposer">
-        <section class="composer-dialog" role="dialog" aria-modal="true" aria-labelledby="composer-title" @onclick:stopPropagation="true">
-            <div class="composer-heading">
-                <div>
-                    <span class="eyebrow">Lorem ipsum</span>
-                    <h2 id="composer-title">Lorem ipsum dolor sit amet.</h2>
-                </div>
-                <button class="quiet-button" type="button" @onclick="CloseComposer" aria-label="Close composer">Close</button>
-            </div>
-            <label class="visually-hidden" for="post-draft">Your project update</label>
-            <textarea id="post-draft" @bind="composerText" placeholder="Lorem ipsum dolor sit amet..." rows="5"></textarea>
-            <div class="composer-footer">
-                <span>A draft stays in this session.</span>
-                <button class="primary-button" type="button" @onclick="SaveDraft" disabled="@string.IsNullOrWhiteSpace(composerText)">Save draft</button>
-            </div>
-        </section>
-    </div>
-}
 
 <div id="blazor-error-ui" data-nosnippet>
     <span>An unexpected error occurred.</span>
@@ -113,12 +84,24 @@
 
 @code {
     private bool searchOpen;
-    private bool composerOpen;
-    private bool draftSaved;
     private string? activeAction;
     private string? activePanel;
     private string searchQuery = string.Empty;
-    private string composerText = string.Empty;
+
+    private bool IsAccountPage
+    {
+        get
+        {
+            var route = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            var queryIndex = route.IndexOf('?');
+            if (queryIndex >= 0)
+            {
+                route = route[..queryIndex];
+            }
+
+            return route.StartsWith("Account/", StringComparison.OrdinalIgnoreCase);
+        }
+    }
 
     private bool IsAccountPage
     {
@@ -164,7 +147,6 @@
         {
             case "discover":
                 searchOpen = !searchOpen;
-                composerOpen = false;
                 break;
             case "create":
                 OpenComposer();
@@ -172,7 +154,6 @@
             case "notifications":
             case "messages":
                 searchOpen = false;
-                composerOpen = false;
                 activePanel = action;
                 break;
         }
@@ -183,13 +164,11 @@
         activeAction = null;
         activePanel = null;
         searchOpen = false;
-        composerOpen = false;
     }
 
     private void OpenSearch()
     {
         searchOpen = true;
-        composerOpen = false;
         activePanel = null;
         activeAction = "discover";
     }
@@ -197,36 +176,21 @@
     private void CloseSearch()
     {
         searchOpen = false;
+        searchQuery = string.Empty;
         activeAction = null;
     }
 
     private void OpenComposer()
     {
-        composerOpen = true;
-        searchOpen = false;
-        activePanel = null;
         activeAction = "create";
-    }
-
-    private void CloseComposer()
-    {
-        composerOpen = false;
-        activeAction = null;
+        activePanel = null;
+        searchOpen = false;
+        NavigationManager.NavigateTo("/createpost");
     }
 
     private void ClosePanel()
     {
         activePanel = null;
         activeAction = null;
-    }
-
-    private void SaveDraft()
-    {
-        if (!string.IsNullOrWhiteSpace(composerText))
-        {
-            draftSaved = true;
-            composerOpen = false;
-            activeAction = null;
-        }
     }
 }

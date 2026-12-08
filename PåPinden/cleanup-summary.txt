@@ -1,0 +1,37 @@
+PåPinden merge cleanup summary
+Date: 8 December 2026
+
+What I found
+- No Git conflict markers remain in the application source.
+- No duplicate page routes were found.
+- The home page had duplicate Feed / For you tabs and duplicate page title markup.
+- The layout had unused composer and draft code, and its restored stylesheet hid the activity popover.
+- Post creation wrote directly to the DbContext even though a post service already handled sanitizing and saving posts.
+
+What I changed
+- Removed the duplicate home page tabs and connected Feed to posts from followed accounts (and the signed-in user's own posts). For you continues to show recent posts.
+- Restored the profile page and its styling from the loginstuff branch. The profile now has Posts and Saved views, and Saved links to the saved posts view.
+- Added the saved-post query to ReactionService. It includes the post and owner before selecting posts, so EF Core can load the related owner correctly.
+- Restored the loginstuff layout styling, fixed the hidden activity popover, removed stale template styling, and removed the unused draft/composer code. The create button now routes directly to /createpost.
+- Set Routes to use the same per-page render mode as HeadOutlet. The Identity pages are marked to render outside interactive routing, but Routes had been forced into InteractiveServer mode, which caused direct Login requests to show Not found.
+- Restored absolute full page navigation for Login, Register, and Manage account, as well as the links inside Login.
+- Set each sidebar item to the same full width and included padding in its sizing so icons and labels line up vertically.
+- Saved is protected by the profile's authorization rule; signed-out users are redirected to Login and return to the saved tab after signing in.
+- Routed post creation through PostService, disabled repeat submits while saving, and simplified the create page and form.
+- Added a public display name to registration and account settings. Profiles and posts show this name (or “Maker” for accounts without one), instead of exposing the login email.
+- Aligned the EF Core and Identity EF packages with the .NET 10 EF Core version 10.0.12.
+
+Migration notes
+- I did not combine or remove existing migrations. The local database has already applied the Caption fix migration, and EF Core tracks applied migration IDs in the database. Replacing those migrations after they have been applied can make existing databases out of sync.
+- In Visual Studio's Package Manager Console, one `Update-Database` command applies every pending migration in order. You do not need to run each migration separately.
+- Adding the display name uses the existing ApplicationUser.Name column, so it does not need a new migration.
+- Pre-existing edits to migration files, appsettings.json, and the parent NuGet.Config were left as they were.
+
+Build check
+- `dotnet restore PåPinden.csproj --ignore-failed-sources` completed successfully.
+- `dotnet build PåPinden.csproj --no-restore --output bin\CodexCheck /p:UseAppHost=false` succeeded with 0 warnings and 0 errors. The normal output was held open by the running site, so this check used a separate output folder.
+- A live browser sign-in was not completed in this environment.
+
+Remaining placeholders
+- Search currently opens the search field but does not filter results.
+- Activity and Messages still show placeholder panels; there are no notification or conversation services connected yet.

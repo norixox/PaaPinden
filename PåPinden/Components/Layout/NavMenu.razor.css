@@ -1,4 +1,6 @@
 .nav-menu {
+    box-sizing: border-box;
+    width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -43,6 +45,8 @@
 }
 
 .nav-link {
+    box-sizing: border-box;
+    width: 100%;
     min-height: 46px;
     display: flex;
     align-items: center;

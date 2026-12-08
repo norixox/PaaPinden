@@ -3,27 +3,26 @@
 @inject NavigationManager NavigationManager
 
 <div class="nav-menu">
-    <a class="brand" href="" @onclick='() => InvokeAction("feed")' aria-label="PåPinden home">
+    <a class="brand" href="/" @onclick='() => InvokeAction("feed")' aria-label="PåPinden home">
         <img class="brand-logo" src="images/papinden-logo.png" alt="På Pinden" />
     </a>
 
     <div class="nav-caption">YOUR SPACE</div>
     <nav class="main-nav" aria-label="Community navigation">
-        <NavLink class="nav-link" href="" Match="NavLinkMatch.All" @onclick='() => InvokeAction("feed")' aria-label="Feed">
+        <NavLink class="nav-link" href="/" Match="NavLinkMatch.All" @onclick='() => InvokeAction("feed")' aria-label="Feed">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
             <span>Feed</span>
         </NavLink>
-        
 
         <button class="nav-link action-link @(ActiveAction == "discover" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("discover")' aria-label="Discover and search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" /></svg>
             <span>Discover</span>
         </button>
 
-        <button class="nav-link action-link @(ActiveAction == "create" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("create")' aria-label="Create a post">
+        <NavLink class="nav-link action-link" href="/createpost" aria-label="Create a post">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg>
             <span>Create</span>
-        </button>
+        </NavLink>
 
         <button class="nav-link action-link @(ActiveAction == "notifications" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("notifications")' aria-label="Notifications">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.7-8.8 11.4-8.8 11.4S3.2 13.5 3.2 8.8A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z" /></svg>
@@ -54,7 +53,7 @@
         <AuthorizeView>
             <Authorized>
                 <div class="account-card">
-                    <a href="/Account/Manage" class="account-link" data-enhance-nav="false" title="Manage your account">
+                    <a href="/Account/Manage" data-enhance-nav="false" class="account-link" title="Manage your account">
                         <span class="account-avatar" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                         </span>
@@ -117,4 +116,3 @@
         NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }
-

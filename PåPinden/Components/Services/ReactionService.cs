@@ -90,7 +90,7 @@ namespace PåPinden.Services
         public async Task<List<Post>> GetSavedPostsAsync(string userId)
         {
             return await _db.Reactions
-                .Where(r => r.UserId == userId && r.Type == ReactionType.Save)
+                .Where(r => r.UserId == userId && r.Type == ReactionType.Save && r.Post != null)
                 .Include(r => r.Post)
                 .ThenInclude(post => post!.Owner)
                 .OrderByDescending(r => r.Date)
@@ -109,7 +109,6 @@ namespace PåPinden.Services
                 .ToListAsync();
         }
 
-        
         public async Task<int> GetLikeCountAsync(Guid postId)
         {
             return await _db.Reactions

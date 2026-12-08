@@ -1,4 +1,8 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@using System.Security.Claims
+@inject IPostService PostService
+@inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>Feed</PageTitle>
 
@@ -18,22 +22,85 @@
 </div>
 
 <section class="feed-content" aria-live="polite">
-    @if (showForYou)
+    @if (isLoading)
     {
-        <h2>For you</h2>
-        <p>Recommended posts will appear here.</p>
+        <p>Loading posts...</p>
+    }
+    else if (posts.Count == 0)
+    {
+        <p>@(showForYou ? "No posts yet." : "No posts from people you follow yet.")</p>
     }
     else
     {
-        <h2>Feed</h2>
-        <p>Recent posts from accounts you follow will appear here.</p>
+        @foreach (var post in posts)
+        {
+            <article class="post-card">
+                <div class="post-heading">
+                    <strong>@GetDisplayName(post)</strong>
+                    <time datetime="@post.Date.ToString("yyyy-MM-dd")">@post.Date.ToString("dd.MM.yyyy")</time>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(post.PhotoUrl))
+                {
+                    <img src="@post.PhotoUrl" alt="@post.Caption" />
+                }
+                @if (!string.IsNullOrWhiteSpace(post.Caption))
+                {
+                    <h2>@post.Caption</h2>
+                }
+                @if (!string.IsNullOrWhiteSpace(post.Description))
+                {
+                    <div class="post-description">@((MarkupString)post.Description)</div>
+                }
+            </article>
+        }
     }
 </section>
 
 @code {
     private bool showForYou = true;
+    private bool isLoading = true;
+    private string? userId;
+    private List<Post> posts = [];
 
-    private void ShowForYou() => showForYou = true;
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        posts = await PostService.GetForYouAsync();
+        isLoading = false;
+    }
 
-    private void ShowFeed() => showForYou = false;
+    private async Task ShowForYou()
+    {
+        if (showForYou)
+        {
+            return;
+        }
+
+        showForYou = true;
+        isLoading = true;
+        posts = await PostService.GetForYouAsync();
+        isLoading = false;
+    }
+
+    private async Task ShowFeed()
+    {
+        if (!showForYou)
+        {
+            return;
+        }
+
+        showForYou = false;
+        isLoading = true;
+        posts = string.IsNullOrWhiteSpace(userId)
+            ? []
+            : await PostService.GetFollowingFeedAsync(userId);
+        isLoading = false;
+    }
+
+    private static string GetDisplayName(Post post)
+    {
+        var name = post.Owner?.Name;
+        return string.IsNullOrWhiteSpace(name) ? "Maker" : name;
+    }
 }

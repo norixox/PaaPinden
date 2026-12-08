@@ -17,72 +17,47 @@
 
 <PageTitle>Create account</PageTitle>
 
-<section class="auth-page">
-    <h1>Create account</h1>
-    <StatusMessage Message="@Message" />
+<h1>Register</h1>
 
-    <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register" class="auth-form">
-        <DataAnnotationsValidator />
-
-        <div class="auth-field">
-            <label for="name">Name</label>
-            <InputText @bind-Value="Input.Name"
-                       id="name"
-                       class="form-control auth-input"
-                       autocomplete="name"
-                       aria-required="true" />
-            <ValidationMessage For="() => Input.Name" class="text-danger" />
-        </div>
-
-        <div class="auth-field">
-            <label for="username">Username</label>
-            <InputText @bind-Value="Input.Username"
-                       id="username"
-                       class="form-control auth-input"
-                       autocomplete="username"
-                       aria-required="true" />
-            <ValidationMessage For="() => Input.Username" class="text-danger" />
-        </div>
-
-        <div class="auth-field">
-            <label for="email">Email</label>
-            <InputText @bind-Value="Input.Email"
-                       id="email"
-                       class="form-control auth-input"
-                       autocomplete="email"
-                       aria-required="true" />
-            <ValidationMessage For="() => Input.Email" class="text-danger" />
-        </div>
-
-        <div class="auth-field">
-            <label for="new-password">Password</label>
-            <InputText type="password"
-                       @bind-Value="Input.Password"
-                       id="new-password"
-                       class="form-control auth-input"
-                       autocomplete="new-password"
-                       aria-required="true" />
-            <ValidationMessage For="() => Input.Password" class="text-danger" />
-        </div>
-
-        <div class="auth-field">
-            <label for="confirm-password">Confirm password</label>
-            <InputText type="password"
-                       @bind-Value="Input.ConfirmPassword"
-                       id="confirm-password"
-                       class="form-control auth-input"
-                       autocomplete="new-password"
-                       aria-required="true" />
-            <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
-        </div>
-
-        <button type="submit" class="auth-submit">Create account</button>
-    </EditForm>
-
-    <p class="auth-switch">
-        <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Sign in</a>
-    </p>
-</section>
+<div class="row">
+    <div class="col-lg-6">
+        <StatusMessage Message="@Message" />
+        <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
+            <DataAnnotationsValidator />
+            <h2>Create a new account.</h2>
+            <hr />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.Name" id="Input.Name" class="form-control" autocomplete="nickname" aria-required="true" placeholder="Display name" />
+                <label for="Input.Name">Display name</label>
+                <ValidationMessage For="() => Input.Name" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                <label for="Input.Email">Email</label>
+                <ValidationMessage For="() => Input.Email" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
+                <label for="Input.Password">Password</label>
+                <ValidationMessage For="() => Input.Password" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
+                <label for="Input.ConfirmPassword">Confirm Password</label>
+                <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
+            </div>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
+        </EditForm>
+    </div>
+    <div class="col-lg-4 col-lg-offset-2">
+        <section>
+            <h3>Use another service to register.</h3>
+            <hr />
+            <ExternalLoginPicker />
+        </section>
+    </div>
+</div>
 
 @code {
     private IEnumerable<IdentityError>? identityErrors;
@@ -152,6 +127,21 @@
         }
     }
 
+    private ApplicationUser CreateUser()
+    {
+        try
+        {
+            var user = Activator.CreateInstance<ApplicationUser>();
+            user.Name = Input.Name.Trim();
+            return user;
+        }
+        catch
+        {
+            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
+                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor.");
+        }
+    }
+
     private IUserEmailStore<ApplicationUser> GetEmailStore()
     {
         if (!UserManager.SupportsUserEmail)
@@ -165,12 +155,9 @@
     private sealed class InputModel
     {
         [Required]
-        [StringLength(80)]
+        [StringLength(60)]
+        [Display(Name = "Display name")]
         public string Name { get; set; } = "";
-
-        [Required]
-        [StringLength(256, MinimumLength = 3)]
-        public string Username { get; set; } = "";
 
         [Required]
         [EmailAddress]
