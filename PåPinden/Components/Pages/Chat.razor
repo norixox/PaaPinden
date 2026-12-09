@@ -29,7 +29,8 @@
     private string? UserName;
     private string? MessageInput;
     private List<string> Messages = new();
-
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
     protected override async Task OnInitializedAsync()
     {
         // Initialize SignalR connection
