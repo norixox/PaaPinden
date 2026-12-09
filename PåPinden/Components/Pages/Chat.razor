@@ -8,6 +8,20 @@
 
 <h3>Chat Application</h3>
 
+<div style="margin-top: 20px;">
+    <h4>Messages:</h4>
+    @foreach (var msg in Messages)
+{
+    var erMin = msg.User == UserName;
+    <MudXChat ChatPosition="@(erMin ? ChatBubblePosition.End : ChatBubblePosition.Start)"
+              Color="@(erMin ? Color.Primary : Color.Secondary)"
+              Variant="Variant.Filled">
+        <MudXChatHeader Name="@msg.User" />
+        <MudXChatBubble>@msg.Text</MudXChatBubble>
+    </MudXChat>
+}
+</div>
+
 <div>
     
     @*<input @bind="UserName" placeholder="Enter your name" /> *@
@@ -16,21 +30,12 @@
     <button @onclick="SendMessage">Send</button>
 </div>
 
-<div style="margin-top: 20px;">
-    <h4>Messages:</h4>
-    <ul>
-        @foreach (var message in Messages)
-        {
-            <li>@message</li>
-        }
-    </ul>
-</div>
-
 @code {
     private HubConnection? hubConnection;
     private string? UserName;
     private string? MessageInput;
-    private List<string> Messages = new();
+    private record ChatMessage(string User, string Text);
+    private List<ChatMessage> Messages = new();
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
     protected override async Task OnInitializedAsync()
@@ -47,7 +52,7 @@
         // Listen to incoming messages
         hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
         {
-            Messages.Add($"{user}: {message}");
+            Messages.Add(new ChatMessage(user, message));
             InvokeAsync(StateHasChanged);
         });
 
