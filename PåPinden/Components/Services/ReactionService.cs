@@ -16,7 +16,7 @@ namespace PåPinden.Services
 
         public async Task LikePostAsync(string userId, Guid postId)
         {
-            //har brugeren allerede har liket opslaget?
+      
             var existingLike = await _db.Reactions
                 .FirstOrDefaultAsync(r => r.UserId == userId && r.PostId == postId && r.Type == ReactionType.Like);
 
@@ -92,7 +92,7 @@ namespace PåPinden.Services
         {
             return await _db.Reactions
                 .Include(r => r.Post) //inkluder opslaget for at tjekke ejeren
-                .Include(r => r.User) //Inkluder brugeren for at se hvem der har reageret
+                .Include(r => r.User)
                 .Where(r => r.Post.Owner!.Id == userId && r.UserId != userId)
                 .OrderByDescending(r => r.Date)
                 .Take(20)
@@ -104,6 +104,20 @@ namespace PåPinden.Services
         {
             return await _db.Reactions
                 .CountAsync(r => r.PostId == postId && r.Type == ReactionType.Like);
+        }
+
+        public async Task<bool> HasLikedAsync(string userId, Guid postId)
+        {
+            return await _db.Reactions.AnyAsync(r => r.UserId == userId && r.PostId == postId && r.Type == ReactionType.Like);
+        }
+
+        public async Task<List<Reaction>> GetCommentsAsync(Guid postId)
+        {
+            return await _db.Reactions
+                .Include(r => r.User) 
+                .Where(r => r.PostId == postId && r.Type == ReactionType.Comment)
+                .OrderBy(r => r.Date)
+                .ToListAsync();
         }
     }
 }

@@ -10,5 +10,8 @@ namespace PåPinden.Interfaces
         Task SavePostAsync(string userId, Guid postId);
         Task<List<Reaction>> GetNotificationsAsync(string userId);
         Task<int> GetLikeCountAsync(Guid postId);
+
+        Task<bool> HasLikedAsync(string userId, Guid postId);
+        Task<List<Reaction>> GetCommentsAsync(Guid postId);
     }
 }
