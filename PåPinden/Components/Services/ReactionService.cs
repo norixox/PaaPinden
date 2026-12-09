@@ -36,6 +36,9 @@ public class ReactionService : IReactionService
         {
             db.Reactions.Remove(existingLike);
         }
+      
+            var existingLike = await _db.Reactions
+                .FirstOrDefaultAsync(r => r.UserId == userId && r.PostId == postId && r.Type == ReactionType.Like);
 
         await db.SaveChangesAsync();
     }
@@ -156,5 +159,36 @@ public class ReactionService : IReactionService
         await using var db = await contextFactory.CreateDbContextAsync();
         return await db.Reactions.CountAsync(reaction => reaction.PostId == postId
             && reaction.Type == ReactionType.Like);
+        public async Task<List<Reaction>> GetNotificationsAsync(string userId)
+        {
+            return await _db.Reactions
+                .Include(r => r.Post) //inkluder opslaget for at tjekke ejeren
+                .Include(r => r.User)
+                .Where(r => r.Post.Owner!.Id == userId && r.UserId != userId)
+                .OrderByDescending(r => r.Date)
+                .Take(20)
+                .ToListAsync();
+        }
+
+        
+        public async Task<int> GetLikeCountAsync(Guid postId)
+        {
+            return await _db.Reactions
+                .CountAsync(r => r.PostId == postId && r.Type == ReactionType.Like);
+        }
+
+        public async Task<bool> HasLikedAsync(string userId, Guid postId)
+        {
+            return await _db.Reactions.AnyAsync(r => r.UserId == userId && r.PostId == postId && r.Type == ReactionType.Like);
+        }
+
+        public async Task<List<Reaction>> GetCommentsAsync(Guid postId)
+        {
+            return await _db.Reactions
+                .Include(r => r.User) 
+                .Where(r => r.PostId == postId && r.Type == ReactionType.Comment)
+                .OrderBy(r => r.Date)
+                .ToListAsync();
+        }
     }
 }
