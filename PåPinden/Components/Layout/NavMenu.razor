@@ -1,29 +1,30 @@
-﻿@implements IDisposable
-
+@implements IDisposable
+@using System.Security.Claims
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IUserDirectoryService UserDirectory
 
 <div class="nav-menu">
-    <a class="brand" href="" @onclick='() => InvokeAction("feed")' aria-label="PåPinden home">
+    <a class="brand" href="/" @onclick='() => InvokeAction("feed")' aria-label="PåPinden home">
         <img class="brand-logo" src="images/papinden-logo.png" alt="På Pinden" />
     </a>
 
     <div class="nav-caption">YOUR SPACE</div>
     <nav class="main-nav" aria-label="Community navigation">
-        <NavLink class="nav-link" href="" Match="NavLinkMatch.All" @onclick='() => InvokeAction("feed")' aria-label="Feed">
+        <NavLink class="nav-link" href="/" Match="NavLinkMatch.All" @onclick='() => InvokeAction("feed")' aria-label="Feed">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
             <span>Feed</span>
         </NavLink>
-        
 
         <button class="nav-link action-link @(ActiveAction == "discover" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("discover")' aria-label="Discover and search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" /><path d="m16 16 5 5" /></svg>
             <span>Discover</span>
         </button>
 
-        <button class="nav-link action-link @(ActiveAction == "create" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("create")' aria-label="Create a post">
+        <NavLink class="nav-link action-link" href="/createpost" aria-label="Create a post">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg>
             <span>Create</span>
-        </button>
+        </NavLink>
 
         <button class="nav-link action-link @(ActiveAction == "notifications" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("notifications")' aria-label="Notifications">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.7-8.8 11.4-8.8 11.4S3.2 13.5 3.2 8.8A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z" /></svg>
@@ -35,14 +36,25 @@
             <span>Messages</span>
         </button>
 
-        <button class="nav-link action-link @(ActiveAction == "saved" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("saved")' aria-label="Saved projects">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" /></svg>
-            <span>Saved</span>
-        </button>
+        <AuthorizeView>
+            <Authorized>
+                <a class="nav-link @(IsSavedPage ? "active" : string.Empty)" href="/profile?tab=saved" aria-label="Saved posts">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" /></svg>
+                    <span>Saved</span>
+                </a>
+            </Authorized>
+            <NotAuthorized>
+                <button class="nav-link action-link" type="button" @onclick="NavigateToSavedLogin" aria-label="Sign in to view saved posts">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" /></svg>
+                    <span>Saved</span>
+                </button>
+            </NotAuthorized>
+        </AuthorizeView>
+
 
         <AuthorizeView>
             <Authorized>
-                <a class="nav-link" href="/Account/Manage" data-enhance-nav="false" aria-label="Your profile">
+                <a class="nav-link @(IsProfilePage && !IsSavedPage ? "active" : string.Empty)" href="/profile" aria-label="Your profile">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                     <span>Profile</span>
                 </a>
@@ -54,11 +66,9 @@
         <AuthorizeView>
             <Authorized>
                 <div class="account-card">
-                    <a href="/Account/Manage" class="account-link" data-enhance-nav="false" title="Manage your account">
-                        <span class="account-avatar" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
-                        </span>
-                        <span class="account-name">@context.User.Identity?.Name</span>
+                    <a href="/Account/Manage" class="account-link" title="Manage your account" @onclick="NavigateToManage" @onclick:preventDefault="true">
+                        <UserAvatar Size="small" />
+                        <span class="account-name">@(accountDisplayName ?? "User")</span>
                     </a>
                     <form action="/Account/Logout" method="post">
                         <AntiforgeryToken />
@@ -71,13 +81,13 @@
             </Authorized>
             <NotAuthorized>
                 <div class="account-card signed-out">
-                    <a class="account-link" href="/Account/Login" data-enhance-nav="false">
+                    <a class="account-link" href="/Account/Login" @onclick="() => NavigateToLogin()" @onclick:preventDefault="true">
                         <span class="account-avatar" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7" /><path d="M4.5 20c.6-3.8 3.5-5.8 7.5-5.8s6.9 2 7.5 5.8" /></svg>
                         </span>
                         <span class="account-name">Sign in</span>
                     </a>
-                    <a class="join-link" href="/Account/Register" data-enhance-nav="false">Join</a>
+                    <a class="join-link" href="/Account/Register" @onclick="NavigateToRegister" @onclick:preventDefault="true">Join</a>
                 </div>
             </NotAuthorized>
         </AuthorizeView>
@@ -93,14 +103,55 @@
     public EventCallback<string> OnAction { get; set; }
 
     private string? currentUrl;
+    private string? accountDisplayName;
+    private string CurrentPath => currentUrl?.Split('?')[0] ?? string.Empty;
+    private bool IsProfilePage => CurrentPath.Equals("profile", StringComparison.OrdinalIgnoreCase);
+    private bool IsSavedPage => IsProfilePage
+        && currentUrl?.Contains("tab=saved", StringComparison.OrdinalIgnoreCase) == true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
         NavigationManager.LocationChanged += OnLocationChanged;
+        AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        await UpdateAccountDisplayNameAsync(authState);
+    }
+
+    private async Task UpdateAccountDisplayNameAsync(AuthenticationState authState)
+    {
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        accountDisplayName = userId is null ? "User" : await UserDirectory.GetDisplayNameAsync(userId);
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> authStateTask)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await UpdateAccountDisplayNameAsync(await authStateTask);
+            StateHasChanged();
+        });
     }
 
     private Task InvokeAction(string action) => OnAction.InvokeAsync(action);
+
+    private void NavigateToLogin() => NavigateToLogin(null);
+
+    private void NavigateToSavedLogin() => NavigateToLogin("profile?tab=saved");
+
+    private void NavigateToLogin(string? returnUrl)
+    {
+        returnUrl ??= NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        var loginUrl = NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?>
+        {
+            ["ReturnUrl"] = returnUrl
+        });
+        NavigationManager.NavigateTo(loginUrl, forceLoad: true);
+    }
+
+    private void NavigateToManage() => NavigationManager.NavigateTo("Account/Manage", forceLoad: true);
+
+    private void NavigateToRegister() => NavigationManager.NavigateTo("Account/Register", forceLoad: true);
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
@@ -111,6 +162,6 @@
     public void Dispose()
     {
         NavigationManager.LocationChanged -= OnLocationChanged;
+        AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
     }
 }
-

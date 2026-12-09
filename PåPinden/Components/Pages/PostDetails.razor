@@ -1,0 +1,138 @@
+@page "/post/{PostId:guid}"
+@using System.Security.Claims
+@inject IPostService PostService
+@inject IReactionService ReactionService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>@(post?.Caption is { Length: > 0 } caption ? caption : "Post")</PageTitle>
+
+<section class="post-detail-page">
+    <a class="post-detail-back" href="/discover">Discover</a>
+
+    @if (isLoading)
+    {
+        <p>Loading post...</p>
+    }
+    else if (post is null)
+    {
+        <p>Post not found.</p>
+    }
+    else
+    {
+        <article class="post-detail-card">
+            @if (!string.IsNullOrWhiteSpace(post.PhotoUrl))
+            {
+                <img class="post-detail-image" src="@post.PhotoUrl" alt="@post.Caption" />
+            }
+            <header class="post-detail-header">
+                <a class="post-detail-author" href="@GetUserProfileUrl(post.OwnerId)">
+                    <UserAvatar Size="small" />
+                    <strong>@GetDisplayName(post)</strong>
+                </a>
+                <time datetime="@post.Date.ToString("yyyy-MM-dd")">@post.Date.ToString("dd.MM.yyyy")</time>
+            </header>
+            @if (!string.IsNullOrWhiteSpace(post.Caption))
+            {
+                <h1>@post.Caption</h1>
+            }
+            @if (!string.IsNullOrWhiteSpace(post.Description))
+            {
+                <div class="post-detail-description">@((MarkupString)post.Description)</div>
+            }
+            <div class="post-detail-actions">
+                @if (userId is not null)
+                {
+                    <button type="button" class="post-action" aria-pressed="@isLiked" @onclick="ToggleLikeAsync">
+                        @(isLiked ? "Unlike" : "Like") · @likeCount
+                    </button>
+                    <button type="button" class="post-action" aria-pressed="@isSaved" @onclick="ToggleSaveAsync">
+                        @(isSaved ? "Unsave" : "Save")
+                    </button>
+                }
+                else
+                {
+                    <a href="@LoginUrl" data-enhance-nav="false">Sign in to like or save</a>
+                }
+            </div>
+        </article>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid PostId { get; set; }
+
+    private Post? post;
+    private string? userId;
+    private int likeCount;
+    private bool isLiked;
+    private bool isSaved;
+    private bool isLoading = true;
+
+    private string LoginUrl => Navigation.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?>
+    {
+        ["ReturnUrl"] = Navigation.ToBaseRelativePath(Navigation.Uri)
+    });
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        post = await PostService.GetPostByIdAsync(PostId);
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (post is not null)
+        {
+            likeCount = await ReactionService.GetLikeCountAsync(PostId);
+            isLiked = userId is not null && await ReactionService.HasLikedAsync(userId, PostId);
+            isSaved = userId is not null && await ReactionService.HasSavedAsync(userId, PostId);
+        }
+
+        isLoading = false;
+    }
+
+    private static string GetDisplayName(Post post)
+    {
+        if (!string.IsNullOrWhiteSpace(post.Owner?.Name))
+        {
+            return post.Owner.Name;
+        }
+
+        return post.Owner?.UserName?.Split('@')[0] ?? "Maker";
+    }
+
+    private static string GetUserProfileUrl(string userId) => $"/users/{Uri.EscapeDataString(userId)}";
+
+    private async Task ToggleLikeAsync()
+    {
+        if (userId is null || post is null)
+        {
+            return;
+        }
+
+        await ReactionService.LikePostAsync(userId, post.PostId);
+        isLiked = !isLiked;
+        likeCount += isLiked ? 1 : -1;
+    }
+
+    private async Task ToggleSaveAsync()
+    {
+        if (userId is null || post is null)
+        {
+            return;
+        }
+
+        if (isSaved)
+        {
+            await ReactionService.UnsavePostAsync(userId, post.PostId);
+        }
+        else
+        {
+            await ReactionService.SavePostAsync(userId, post.PostId);
+        }
+
+        isSaved = !isSaved;
+    }
+}

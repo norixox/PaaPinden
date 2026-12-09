@@ -1,0 +1,35 @@
+.user-avatar {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid #e2e8df;
+    border-radius: 50%;
+    background: #edf2e9;
+    color: #657d62;
+}
+
+.user-avatar.small {
+    width: 32px;
+    height: 32px;
+}
+
+.user-avatar.medium {
+    width: 42px;
+    height: 42px;
+}
+
+.user-avatar.large {
+    width: 58px;
+    height: 58px;
+}
+
+.user-avatar svg {
+    width: 66%;
+    height: 66%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+}
