@@ -1,0 +1,28 @@
+/* CSS for CreatePostForm component */
+.editor {
+    min-height: 150px;
+    padding: 12px 14px;
+    border: 1px solid rgba(0, 0, 0, 0.23); /* samme grå kant som MudTextField */
+    border-radius: 4px;
+    background: #fff;
+    font-size: 1rem;
+    line-height: 1.5;
+    outline: none;
+    margin-bottom: 16px;
+}
+
+    .editor:hover {
+        border-color: rgba(0, 0, 0, 0.87);
+    }
+
+    .editor:focus {
+        border-color: var(--mud-palette-primary);
+        box-shadow: 0 0 0 1px var(--mud-palette-primary);
+    }
+
+    /* placeholder-tekst når feltet er tomt */
+    .editor:empty::before {
+        content: attr(data-placeholder);
+        color: rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+    }

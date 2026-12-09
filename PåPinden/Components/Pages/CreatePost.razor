@@ -1,0 +1,13 @@
+@page "/createpost"
+
+<PageTitle>Create post</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <h1>Create post</h1>
+        <CreatePostForm />
+    </Authorized>
+    <NotAuthorized>
+        <a href="/Account/Login" data-enhance-nav="false">Sign in</a>
+    </NotAuthorized>
+</AuthorizeView>

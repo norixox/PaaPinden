@@ -1,0 +1,29 @@
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.color-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+    .color-btn:hover {
+        background: rgba(0, 0, 0, 0.08);
+    }
+
+    .color-btn input {
+        width: 20px;
+        height: 20px;
+        border: none;
+        padding: 0;
+        background: none;
+        cursor: pointer;
+    }

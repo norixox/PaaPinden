@@ -1,17 +1,17 @@
 ﻿@inherits LayoutComponentBase
 @layout PåPinden.Components.Layout.MainLayout
 
-<h1>Manage your account</h1>
-
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-lg-3">
+<section class="account-settings-page">
+    <header class="account-settings-heading">
+        <h1>Manage your account</h1>
+        <h2>Change your account settings</h2>
+    </header>
+    <div class="account-settings-layout">
+        <aside>
             <ManageNavMenu />
-        </div>
-        <div class="col-lg-9">
+        </aside>
+        <section class="account-settings-content">
             @Body
-        </div>
+        </section>
     </div>
-</div>
+</section>

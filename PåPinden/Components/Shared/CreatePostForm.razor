@@ -1,0 +1,111 @@
+﻿@using System.Security.Claims
+@inject IPostService PostService
+@inject IImageStorage ImageStorage
+@inject IJSRuntime JSRuntime
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@inject ILogger<CreatePostForm> Logger
+
+<MudTextField T="string" @bind-Value="caption" Label="Caption" Variant="Variant.Outlined" />
+
+<div class="toolbar">
+    <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Bold" />
+    <MudIconButton Icon="@Icons.Material.Filled.FormatItalic"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Italic" />
+    <MudIconButton Icon="@Icons.Material.Filled.FormatUnderlined"
+                   @onmousedown:preventDefault="true"
+                   @onclick="Underline" />
+
+    <label class="color-btn">
+        <span style="border-bottom: 3px solid red;">A</span>
+        <input type="color" @onchange="ChangeColor" />
+    </label>
+</div>
+
+
+<div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="Indsæt tekst...">
+    </div>
+
+<InputFile OnChange="OnFileSelected" accept="image/*" />
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger" role="alert">@errorMessage</p>
+}
+<MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Tertiary" Disabled="@saving" OnClick="Submit">
+Submit
+</MudButton>
+
+@code {
+    private string? photoUrl;
+    private ElementReference editorRef;
+    private string caption = string.Empty;
+    private bool saving;
+    private string? errorMessage;
+
+    private async Task Submit()
+    {
+        if (saving)
+        {
+            return;
+        }
+
+        saving = true;
+        errorMessage = null;
+        try
+        {
+            var html = await JSRuntime.InvokeAsync<string>("editor.getHtml", editorRef);
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                Navigation.NavigateTo("/Account/Login", forceLoad: true);
+                return;
+            }
+
+            await PostService.CreatePostAsync(userId, caption, html, photoUrl ?? string.Empty);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Failed to create a post.");
+            errorMessage = "The post could not be saved. Please try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;   // den valgte fil (IBrowserFile)
+        photoUrl = await ImageStorage.SaveAsync(file);   // save filen
+    }
+
+    private async Task Bold()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.bold");
+    }
+
+    private async Task Italic()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.italic");
+    }
+
+    private async Task Underline()
+    {
+        await JSRuntime.InvokeVoidAsync("editor.underline");
+    }
+    private async Task ChangeColor(ChangeEventArgs e)
+    {
+        await JSRuntime.InvokeVoidAsync("editor.color", e.Value?.ToString());
+    }
+
+
+}
+

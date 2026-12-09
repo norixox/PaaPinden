@@ -1,71 +1,90 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Ganss.Xss;
+using Microsoft.EntityFrameworkCore;
 using PåPinden.Components.Data;
 using PåPinden.Components.Models;
 using PåPinden.Interfaces;
 
-namespace PåPinden.Services
+namespace PåPinden.Services;
+
+public class PostService : IPostService
 {
-    public class PostService : IPostService
+    private readonly IDbContextFactory<PaaPindenDbContext> contextFactory;
+
+    public PostService(IDbContextFactory<PaaPindenDbContext> contextFactory)
     {
-        private readonly PaaPindenDbContext _db;
+        this.contextFactory = contextFactory;
+    }
 
-        public PostService(PaaPindenDbContext db)
+    public async Task<List<Post>> GetFollowingFeedAsync(string userId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var followingIds = await db.Follows
+            .Where(follow => follow.FollowerId == userId && follow.Status == FollowType.Accepted)
+            .Select(follow => follow.FollowingId)
+            .ToListAsync();
+
+        return await db.Posts
+            .Include(post => post.Owner)
+            .Where(post => followingIds.Contains(post.OwnerId) || post.OwnerId == userId)
+            .OrderByDescending(post => post.Date)
+            .ToListAsync();
+    }
+
+    public async Task<List<Post>> GetForYouAsync()
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        return await db.Posts
+            .Include(post => post.Owner)
+            .OrderByDescending(post => post.Date)
+            .ToListAsync();
+    }
+
+    public async Task<List<Post>> GetUserPostsAsync(string userId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        return await db.Posts
+            .Include(post => post.Owner)
+            .Where(post => post.OwnerId == userId)
+            .OrderByDescending(post => post.Date)
+            .ToListAsync();
+    }
+
+    public async Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var sanitizer = new HtmlSanitizer();
+        var post = new Post
         {
-            _db = db;
+            PostId = Guid.NewGuid(),
+            OwnerId = userId,
+            Caption = sanitizer.Sanitize(caption.Trim()),
+            Description = sanitizer.Sanitize(description.Trim()),
+            PhotoUrl = sanitizer.Sanitize(photoUrl.Trim()),
+        };
+
+        db.Posts.Add(post);
+        await db.SaveChangesAsync();
+        return post;
+    }
+
+    public async Task DeletePostAsync(Guid postId, string userId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var post = await db.Posts.FirstOrDefaultAsync(post => post.PostId == postId && post.OwnerId == userId);
+        if (post is null)
+        {
+            return;
         }
 
-        public async Task<List<Post>> GetFeedAsync()
-        {
-            return await _db.Posts
-                .Include(p => p.Owner) 
-                .OrderByDescending(p => p.Date)
-                .ToListAsync();
-        }
+        db.Posts.Remove(post);
+        await db.SaveChangesAsync();
+    }
 
-        //henter en bestemt brugers opslag til profil
-        public async Task<List<Post>> GetUserPostsAsync(string userId)
-        {
-            return await _db.Posts
-                .Include(p => p.Owner)
-                .Where(p => p.Owner!.Id == userId)
-                .OrderByDescending(p => p.Date)
-                .ToListAsync();
-        }
-
-        public async Task<Post> CreatePostAsync(string userId, string description, string photoUrl)
-        {
-            var post = new Post
-            {
-                PostId = Guid.NewGuid(),
-                OwnerId = userId,
-                Description = description,
-                PhotoUrl = photoUrl,
-                //Date = DateOnly.FromDateTime(DateTime.Now)
-            };
-
-            _db.Posts.Add(post);
-            await _db.SaveChangesAsync();
-
-            return post;
-        }
-
-    
-        public async Task DeletePostAsync(Guid postId, string userId)
-        {
-            var post = await _db.Posts.FirstOrDefaultAsync(p => p.PostId == postId && p.OwnerId == userId);
-
-            if (post != null)
-            {
-                _db.Posts.Remove(post);
-                await _db.SaveChangesAsync();
-            }
-        }
- 
-        public async Task<Post?> GetPostByIdAsync(Guid postId)
-        {
-            return await _db.Posts
-                .Include(p => p.Owner)
-                .FirstOrDefaultAsync(p => p.PostId == postId);
-        }
+    public async Task<Post?> GetPostByIdAsync(Guid postId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        return await db.Posts
+            .Include(post => post.Owner)
+            .FirstOrDefaultAsync(post => post.PostId == postId);
     }
 }

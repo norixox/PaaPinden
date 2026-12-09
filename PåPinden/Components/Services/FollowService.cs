@@ -1,88 +1,98 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PåPinden.Components.Data;
 using PåPinden.Components.Models;
 using PåPinden.Interfaces;
 
-namespace PåPinden.Services
+namespace PåPinden.Services;
+
+public class FollowService : IFollowService
 {
-    public class FollowService : IFollowService
+    private readonly IDbContextFactory<PaaPindenDbContext> contextFactory;
+
+    public FollowService(IDbContextFactory<PaaPindenDbContext> contextFactory)
     {
-        private readonly PaaPindenDbContext _db;
+        this.contextFactory = contextFactory;
+    }
 
-        public FollowService(PaaPindenDbContext db)
+    public async Task FollowUserAsync(string followerId, string followingId)
+    {
+        if (followerId == followingId)
         {
-            _db = db;
+            return;
         }
 
-        public async Task FollowUserAsync(string followerId, string followingId)
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var existingFollow = await db.Follows
+            .FirstOrDefaultAsync(follow => follow.FollowerId == followerId && follow.FollowingId == followingId);
+
+        if (existingFollow is not null)
         {
-            if (followerId == followingId) return; 
-
-      
-            var existingFollow = await _db.Follows
-                .FirstOrDefaultAsync(f => f.FollowerId == followerId && f.FollowingId == followingId);
-
-            if (existingFollow == null)
-            {
-                var follow = new Follow
-                {
-                    FollowerId = followerId,
-                    FollowingId = followingId,
-               
-                    Status = FollowType.Pending,
-                    Date = DateTime.Now
-                };
-                _db.Follows.Add(follow);
-                await _db.SaveChangesAsync();
-            }
+            return;
         }
 
-       
-        public async Task UnfollowUserAsync(string followerId, string followingId)
+        db.Follows.Add(new Follow
         {
-            var follow = await _db.Follows
-                .FirstOrDefaultAsync(f => f.FollowerId == followerId && f.FollowingId == followingId);
+            FollowerId = followerId,
+            FollowingId = followingId,
+            Status = FollowType.Pending,
+            Date = DateTime.Now
+        });
+        await db.SaveChangesAsync();
+    }
 
-            if (follow != null)
-            {
-                _db.Follows.Remove(follow);
-                await _db.SaveChangesAsync();
-            }
+    public async Task UnfollowUserAsync(string followerId, string followingId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var follow = await db.Follows
+            .FirstOrDefaultAsync(item => item.FollowerId == followerId && item.FollowingId == followingId);
+
+        if (follow is null)
+        {
+            return;
         }
 
-        public async Task AcceptFollowRequestAsync(string followerId, string followingId)
-        {
-            var follow = await _db.Follows
-                .FirstOrDefaultAsync(f => f.FollowerId == followerId && f.FollowingId == followingId);
+        db.Follows.Remove(follow);
+        await db.SaveChangesAsync();
+    }
 
-            if (follow != null)
-            {
-                follow.Status = FollowType.Accepted;
-                await _db.SaveChangesAsync();
-            }
+    public async Task AcceptFollowRequestAsync(string followerId, string followingId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var follow = await db.Follows
+            .FirstOrDefaultAsync(item => item.FollowerId == followerId && item.FollowingId == followingId);
+
+        if (follow is null)
+        {
+            return;
         }
 
+        follow.Status = FollowType.Accepted;
+        await db.SaveChangesAsync();
+    }
 
-        public async Task<bool> IsFollowingAsync(string followerId, string followingId)
-        {
-            return await _db.Follows
-                .AnyAsync(f => f.FollowerId == followerId && f.FollowingId == followingId);
-        }
+    public async Task<bool> IsFollowingAsync(string followerId, string followingId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        return await db.Follows.AnyAsync(follow => follow.FollowerId == followerId && follow.FollowingId == followingId);
+    }
 
-        public async Task<List<ApplicationUser>> GetFollowersAsync(string userId)
-        {
-            return await _db.Follows
-                .Where(f => f.FollowingId == userId && f.Status == FollowType.Accepted)
-                .Select(f => f.Follower!)
-                .ToListAsync();
-        }
+    public async Task<List<ApplicationUser>> GetFollowersAsync(string userId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        return await db.Follows
+            .AsNoTracking()
+            .Where(follow => follow.FollowingId == userId && follow.Status == FollowType.Accepted)
+            .Select(follow => follow.Follower!)
+            .ToListAsync();
+    }
 
-        public async Task<List<ApplicationUser>> GetFollowingAsync(string userId)
-        {
-            return await _db.Follows
-                .Where(f => f.FollowerId == userId && f.Status == FollowType.Accepted)
-                .Select(f => f.Following!)
-                .ToListAsync();
-        }
+    public async Task<List<ApplicationUser>> GetFollowingAsync(string userId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        return await db.Follows
+            .AsNoTracking()
+            .Where(follow => follow.FollowerId == userId && follow.Status == FollowType.Accepted)
+            .Select(follow => follow.Following!)
+            .ToListAsync();
     }
 }

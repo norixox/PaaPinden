@@ -58,3 +58,55 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/* Opslag */
+.composer-dialog {
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.post-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+    .post-form label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-weight: 600;
+    }
+
+    .post-form input[type=text], .post-form textarea {
+        padding: 8px 12px;
+        border: 1px solid #dde2d8;
+        border-radius: 10px;
+        font-weight: 400;
+    }
+
+.post-error {
+    color: #9b2c2c;
+}
+
+.post-card {
+    margin-bottom: 20px;
+    padding: 18px;
+    border: 1px solid #e5eadf;
+    border-radius: 16px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+    .post-card small {
+        margin-left: 8px;
+    }
+
+    .post-card img {
+        display: block;
+        width: 100%;
+        max-height: 520px;
+        margin: 12px 0;
+        object-fit: contain;
+    }
