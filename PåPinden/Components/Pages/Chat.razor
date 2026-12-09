@@ -9,7 +9,9 @@
 <h3>Chat Application</h3>
 
 <div>
-    <input @bind="UserName" placeholder="Enter your name" />
+    
+    @*@<input @bind="UserName" placeholder="Enter your name" /> *@
+
     <input @bind="MessageInput" placeholder="Enter your message" @onkeypress="SendOnEnter" />
     <button @onclick="SendMessage">Send</button>
 </div>
@@ -33,6 +35,10 @@
     private Task<AuthenticationState>? AuthState { get; set; }
     protected override async Task OnInitializedAsync()
     {
+        // Navnet hentes fra login, så brugeren ikke selv kan skrive et falsk navn
+        var authState = await AuthState!;
+        UserName = authState.User.Identity?.Name;
+
         // Initialize SignalR connection
         hubConnection = new HubConnectionBuilder()
             .WithUrl(NavigationManager.ToAbsoluteUri("/chathub"))
