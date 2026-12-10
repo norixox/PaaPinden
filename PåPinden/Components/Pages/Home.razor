@@ -2,7 +2,6 @@
 @page "/discover"
 @using System.Security.Claims
 @inject IPostService PostService
-@inject IReactionService ReactionService
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Navigation
 @inject IUserDirectoryService UserDirectory
@@ -90,39 +89,9 @@ else
 
         @foreach (var post in VisiblePosts)
         {
-            <article class="post-card">
-                <header class="post-header">
-                    <a class="post-author-link" href="@GetUserProfileUrl(post.OwnerId)">
-                        <UserAvatar Size="small" />
-                        <span>@GetDisplayName(post)</span>
-                    </a>
-                    <small>@post.Date.ToString("dd.MM.yyyy")</small>
-                </header>
-                @if (!string.IsNullOrEmpty(post.PhotoUrl))
-                {
-                    <img class="post-image" src="@post.PhotoUrl" alt="@post.Caption" />
-                }
-                @if (!string.IsNullOrEmpty(post.Caption))
-                {
-                    <h3>@post.Caption</h3>
-                }
-                <div class="post-description">@((MarkupString)post.Description)</div>
-                <div class="post-actions">
-                    @if (userId is not null)
-                    {
-                        <button type="button" class="post-action" aria-pressed="@likedPostIds.Contains(post.PostId)" @onclick="() => ToggleLikeAsync(post.PostId)">
-                            @(likedPostIds.Contains(post.PostId) ? "Unlike" : "Like") · @GetLikeCount(post.PostId)
-                        </button>
-                        <button type="button" class="post-action" aria-pressed="@savedPostIds.Contains(post.PostId)" @onclick="() => ToggleSaveAsync(post.PostId)">
-                            @(savedPostIds.Contains(post.PostId) ? "Unsave" : "Save")
-                        </button>
-                    }
-                    else
-                    {
-                        <a href="/Account/Login" @onclick="NavigateToLogin" @onclick:preventDefault="true">Sign in to like or save</a>
-                    }
-                </div>
-            </article>
+            <CascadingValue Value="userId ?? string.Empty">
+                <PostCard Post="post" />
+            </CascadingValue>
         }
     </section>
 }
@@ -132,9 +101,6 @@ else
     private bool isLoadingPosts = true;
     private List<Post> posts = new();
     private List<ApplicationUser> matchingUsers = new();
-    private readonly HashSet<Guid> likedPostIds = new();
-    private readonly HashSet<Guid> savedPostIds = new();
-    private readonly Dictionary<Guid, int> likeCounts = new();
     private string? userId;
 
     [SupplyParameterFromQuery(Name = "q")]
@@ -209,30 +175,6 @@ else
             posts = showForYou
                 ? await PostService.GetForYouAsync()
                 : userId is null ? new List<Post>() : await PostService.GetFollowingFeedAsync(userId);
-
-            likedPostIds.Clear();
-            savedPostIds.Clear();
-            likeCounts.Clear();
-
-            // Discover only needs post images, so skip three reaction lookups per post here.
-            if (IsDiscoverPage)
-            {
-                return;
-            }
-
-            foreach (var post in posts)
-            {
-                likeCounts[post.PostId] = await ReactionService.GetLikeCountAsync(post.PostId);
-                if (userId is not null && await ReactionService.HasLikedAsync(userId, post.PostId))
-                {
-                    likedPostIds.Add(post.PostId);
-                }
-
-                if (userId is not null && await ReactionService.HasSavedAsync(userId, post.PostId))
-                {
-                    savedPostIds.Add(post.PostId);
-                }
-            }
         }
         finally
         {
@@ -262,48 +204,6 @@ else
         string.IsNullOrWhiteSpace(user.Name) ? "Maker" : user.Name;
 
     private static string GetUserProfileUrl(string userId) => $"/users/{Uri.EscapeDataString(userId)}";
-
-    private int GetLikeCount(Guid postId) => likeCounts.GetValueOrDefault(postId);
-
-    private async Task ToggleLikeAsync(Guid postId)
-    {
-        if (userId is null)
-        {
-            NavigateToLogin();
-            return;
-        }
-
-        await ReactionService.LikePostAsync(userId, postId);
-        if (likedPostIds.Remove(postId))
-        {
-            likeCounts[postId]--;
-        }
-        else
-        {
-            likedPostIds.Add(postId);
-            likeCounts[postId]++;
-        }
-    }
-
-    private async Task ToggleSaveAsync(Guid postId)
-    {
-        if (userId is null)
-        {
-            NavigateToLogin();
-            return;
-        }
-
-        if (savedPostIds.Contains(postId))
-        {
-            await ReactionService.UnsavePostAsync(userId, postId);
-            savedPostIds.Remove(postId);
-        }
-        else
-        {
-            await ReactionService.SavePostAsync(userId, postId);
-            savedPostIds.Add(postId);
-        }
-    }
 
     private void NavigateToLogin()
     {

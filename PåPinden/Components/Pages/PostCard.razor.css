@@ -1,0 +1,251 @@
+.community-post {
+    overflow: hidden;
+    border: 1px solid #e9e9e1;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 7px 24px rgba(46, 50, 40, 0.035);
+}
+
+.community-post-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 17px;
+}
+
+.community-post-author {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #344b39;
+    font-size: 0.86rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.community-post-author:hover span:last-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.community-post-header time {
+    flex: 0 0 auto;
+    color: #858c83;
+    font-size: 0.76rem;
+}
+
+.community-post-image {
+    display: block;
+    width: 100%;
+    max-height: 560px;
+    object-fit: cover;
+    background: #fbfaf7;
+}
+
+.community-post-content {
+    padding: 18px 20px 20px;
+}
+
+.community-post-content h1 {
+    margin: 0 0 8px;
+    color: #252c26;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+}
+
+.community-post-description {
+    color: #505850;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.community-post-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 17px;
+    padding-top: 13px;
+    border-top: 1px solid #e9e9e1;
+}
+
+.community-post-action {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 1px solid #e5e9e2;
+    border-radius: 999px;
+    background: #fff;
+    color: #526b56;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.community-post-action:hover:not(:disabled),
+.community-post-action[aria-expanded="true"] {
+    border-color: #d7e1d3;
+    background: #edf2e9;
+    color: #344b39;
+}
+
+.community-post-action:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.community-post-action > svg,
+.like-icon svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.65;
+}
+
+.like-action.liked {
+    border-color: #e8c9bd;
+    color: #a85f4c;
+}
+
+.like-icon {
+    display: inline-flex;
+    color: inherit;
+}
+
+.like-icon.liked svg {
+    fill: currentColor;
+}
+
+.like-icon.liked {
+    animation: like-pop 320ms cubic-bezier(0.2, 0.8, 0.25, 1.25);
+}
+
+@keyframes like-pop {
+    0% { transform: scale(0.72); }
+    58% { transform: scale(1.28); }
+    100% { transform: scale(1); }
+}
+
+.action-count {
+    color: #8b9189;
+    font-variant-numeric: tabular-nums;
+}
+
+.community-post-signin {
+    color: #526b56;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.community-post-signin:hover {
+    color: #344b39;
+    text-decoration: underline;
+}
+
+.community-comments {
+    display: grid;
+    gap: 12px;
+    margin-top: 15px;
+    padding: 15px;
+    border: 1px solid #edf0e9;
+    border-radius: 12px;
+    background: #fbfcf9;
+}
+
+.comments-empty {
+    margin: 0;
+    color: #858c83;
+    font-size: 0.82rem;
+}
+
+.community-comment {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+.community-comment p {
+    margin: 4px 0 0;
+    color: #505850;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.community-comment strong {
+    margin-right: 4px;
+    color: #344b39;
+}
+
+.comment-author {
+    margin-right: 4px;
+    color: #344b39;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.comment-author:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.comment-composer {
+    display: flex;
+    gap: 8px;
+    padding-top: 5px;
+}
+
+.comment-composer input {
+    min-width: 0;
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid #dfe4dc;
+    border-radius: 9px;
+    outline: 0;
+    background: #fff;
+    color: #252c26;
+    font: inherit;
+    font-size: 0.84rem;
+}
+
+.comment-composer input:focus {
+    border-color: #91a28e;
+    box-shadow: 0 0 0 3px rgba(82, 107, 86, 0.09);
+}
+
+.comment-composer button {
+    padding: 8px 13px;
+    border: 0;
+    border-radius: 9px;
+    background: #344b39;
+    color: #fff;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.comment-composer button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .like-icon.liked {
+        animation: none;
+    }
+}
