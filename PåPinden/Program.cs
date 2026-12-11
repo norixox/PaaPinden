@@ -24,6 +24,7 @@ builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuth
 builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IReactionService, ReactionService>();
 builder.Services.AddScoped<IFollowService, FollowService>();
+// slår SignalR til, så chatten kan sende beskeder i realtid
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IUserDirectoryService, UserDirectoryService>();
 builder.Services.AddScoped<IImageStorage, ImageStorage>();
@@ -73,6 +74,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+// Adressen, som Chat.razor forbinder til
 app.MapHub<ChatHub>("/chathub");
 
 // Add additional endpoints required by the Identity /Account Razor components.

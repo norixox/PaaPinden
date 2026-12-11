@@ -1,6 +1,8 @@
 ﻿@page "/chat"
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Authorization
+
+@*Kun brugere, der er logget ind kan se chatten*@
 @attribute [Authorize]
 
 @using Microsoft.AspNetCore.SignalR.Client
@@ -12,6 +14,7 @@
     <h4>Messages:</h4>
     @foreach (var msg in Messages)
 {
+    // Egne beskeder til højre (Primary), andres beskeder er til venstre (secondary)
     var erMin = msg.User == UserName;
     <MudXChat ChatPosition="@(erMin ? ChatBubblePosition.End : ChatBubblePosition.Start)"
               Color="@(erMin ? Color.Primary : Color.Secondary)"
@@ -24,8 +27,6 @@
 
 <div>
     
-    @*<input @bind="UserName" placeholder="Enter your name" /> *@
-
     <input @bind="MessageInput" placeholder="Enter your message" @onkeypress="SendOnEnter" />
     <button @onclick="SendMessage">Send</button>
 </div>
@@ -34,7 +35,10 @@
     private HubConnection? hubConnection;
     private string? UserName;
     private string? MessageInput;
+
+    // Gemmer afsender og tekst hver for sig, så vi kan se hvem der har skrevet*@
     private record ChatMessage(string User, string Text);
+
     private List<ChatMessage> Messages = new();
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
@@ -44,19 +48,19 @@
         var authState = await AuthState!;
         UserName = authState.User.Identity?.Name;
 
-        // Initialize SignalR connection
+        // Opretter forbindelse til chat hubben(SignalR)
         hubConnection = new HubConnectionBuilder()
             .WithUrl(NavigationManager.ToAbsoluteUri("/chathub"))
             .Build();
 
-        // Listen to incoming messages
+        // Lytter efter nye beskeder fra hubben
         hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
         {
             Messages.Add(new ChatMessage(user, message));
             InvokeAsync(StateHasChanged);
         });
 
-        // Start connection
+        // Starter forbindelsen
         await hubConnection.StartAsync();
     }
 
