@@ -1,4 +1,5 @@
 using Ganss.Xss;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PåPinden.Components.Data;
 using PåPinden.Components.Models;
@@ -87,4 +88,22 @@ public class PostService : IPostService
             .Include(post => post.Owner)
             .FirstOrDefaultAsync(post => post.PostId == postId);
     }
+
+    public async Task UpdateAsync(Post post, string userId)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var existing = await db.Posts.FirstOrDefaultAsync(p => p.PostId == post.PostId && p.OwnerId == userId);
+        if (existing is null)
+        {
+            return;
+        }
+
+        var sanitizer = new HtmlSanitizer();
+        existing.Caption = sanitizer.Sanitize((post.Caption ?? "").Trim());
+        existing.Description = sanitizer.Sanitize((post.Description ?? "").Trim());
+        existing.PhotoUrl = sanitizer.Sanitize((post.PhotoUrl ?? "").Trim());
+
+        await db.SaveChangesAsync();
+    }
 }
+

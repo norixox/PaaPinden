@@ -1,0 +1,127 @@
+﻿@page "/posts/edit/{PostId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using PåPinden.Components.Models
+@using PåPinden.Interfaces
+@inject IPostService PostService
+@inject IImageStorage ImageStorage
+@inject IJSRuntime JSRuntime
+@inject AuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav
+
+@if (post is null)
+{
+    <p>Indlæser</p>
+}
+else
+{
+    <MudTextField T="string" @bind-Value="post.Caption" Label="Caption" Variant="Variant.Outlined" />
+
+    <div class="toolbar">
+        <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
+                       @onmousedown:preventDefault="true"
+                       @onclick="Bold" />
+        <MudIconButton Icon="@Icons.Material.Filled.FormatItalic"
+                       @onmousedown:preventDefault="true"
+                       @onclick="Italic" />
+        <MudIconButton Icon="@Icons.Material.Filled.FormatUnderlined"
+                       @onmousedown:preventDefault="true"
+                       @onclick="Underline" />
+
+        <label class="color-btn">
+            <span style="border-bottom: 3px solid red;">A</span>
+            <input type="color" @onchange="ChangeColor" />
+        </label>
+    </div>
+
+    <div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="Indsæt tekst...">
+    </div>
+
+    @if (!string.IsNullOrEmpty(post.PhotoUrl))
+    {
+        <img src="@post.PhotoUrl" alt="" style="max-width:200px; display:block; margin:8px 0;" />
+    }
+    <InputFile OnChange="OnFileSelected" accept="image/*" />
+
+    <MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Tertiary" OnClick="Save">
+        Gem
+    </MudButton>
+
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Error" Disabled="@isDeleting" OnClick="DeletePost">
+        Slet
+    </MudButton>
+}
+
+@code {
+    [Parameter] public Guid PostId { get; set; }
+    private Post? post;
+    private ElementReference editorRef;
+    private string userId = "";
+    private bool editorReady;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthProvider.GetAuthenticationStateAsync();
+        userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+        var found = await PostService.GetPostByIdAsync(PostId);
+        if (found is null || found.OwnerId != userId)
+        {
+            Nav.NavigateTo("/");
+            return;
+        }
+
+        post = found;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (post is not null && !editorReady)
+        {
+            editorReady = true;
+            await JSRuntime.InvokeVoidAsync("editor.setHtml", editorRef, post.Description ?? "");
+        }
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        post!.PhotoUrl = await ImageStorage.SaveAsync(e.File);
+    }
+
+    private async Task Save()
+    {
+        post!.Description = await JSRuntime.InvokeAsync<string>("editor.getHtml", editorRef);
+        await PostService.UpdateAsync(post, userId);
+        Nav.NavigateTo("/");
+    }
+
+    private bool isDeleting;
+
+    private async Task DeletePost()
+    {
+        if (isDeleting) return;
+
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Slet opslag?");
+        if (!confirmed) return;
+
+        isDeleting = true;
+        try
+        {
+            await PostService.DeletePostAsync(PostId, userId);
+            Nav.NavigateTo("/", forceLoad: true);
+        }
+        finally
+        {
+            isDeleting = false;
+        }
+    }
+
+    private async Task Bold() => await JSRuntime.InvokeVoidAsync("editor.bold");
+    private async Task Italic() => await JSRuntime.InvokeVoidAsync("editor.italic");
+    private async Task Underline() => await JSRuntime.InvokeVoidAsync("editor.underline");
+    private async Task ChangeColor(ChangeEventArgs e)
+        => await JSRuntime.InvokeVoidAsync("editor.color", e.Value?.ToString());
+}

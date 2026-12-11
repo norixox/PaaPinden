@@ -10,5 +10,6 @@ namespace PåPinden.Interfaces
         Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl);
         Task DeletePostAsync(Guid postId, string userId);
         Task<Post?> GetPostByIdAsync(Guid postId);
+        Task UpdateAsync(Post post, string userId);
     }
 }

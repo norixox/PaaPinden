@@ -11,5 +11,6 @@
     color: function (value) {
         document.execCommand('foreColor', false, value);
     },
-    getHtml: (el) => el.innerHTML
+    getHtml: (el) => el.innerHTML,
+    setHtml: (el, html) => { el.innerHTML = html; }
 };
