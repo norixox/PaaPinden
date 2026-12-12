@@ -5,6 +5,7 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IUserDirectoryService UserDirectory
 @inject IPostService PostService
+@inject IFollowService FollowService
 @inject IReactionService ReactionService
 
 <PageTitle>Profile</PageTitle>
@@ -13,6 +14,18 @@
     <header class="profile-header">
         <UserAvatar Size="large" />
         <h1>@DisplayName</h1>
+        <p>
+    @if (followers == 1)
+    {
+        <span>@followers følger</span>
+    }
+        else
+    {
+        <span>@followers følgere</span>
+    }
+        <span> · følger @following</span>
+        </p>
+
     </header>
 
     <nav class="profile-tabs" aria-label="Profile posts">
@@ -68,6 +81,8 @@
     private List<Post> savedPosts = [];
     private string? profileName;
     private string? userId;
+    private int followers;
+    private int following;
     private bool isLoading = true;
 
     [SupplyParameterFromQuery(Name = "tab")]
@@ -94,10 +109,14 @@
             profileName = user.Name;
             posts = await PostService.GetUserPostsAsync(user.Id);
             savedPosts = await ReactionService.GetSavedPostsAsync(user.Id);
+            followers = (await FollowService.GetFollowersAsync(user.Id)).Count;
+            following = (await FollowService.GetFollowingAsync(user.Id)).Count;
         }
 
         isLoading = false;
     }
+
+    
 
     private async Task UnsavePostAsync(Guid postId)
     {

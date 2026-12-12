@@ -1,5 +1,8 @@
 @page "/users/{UserId}"
+@using System.Security.Claims
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IUserDirectoryService UserDirectory
+@inject IFollowService FollowService
 @inject IPostService PostService
 
 <PageTitle>@(user?.Name ?? "Profile")</PageTitle>
@@ -18,6 +21,27 @@
         <header class="public-profile-header">
             <UserAvatar Size="large" />
             <h1>@DisplayName</h1>
+            <p>
+                @if (followers == 1)
+                {
+                    <span>@followers følger</span>
+                }
+                else
+                {
+                    <span>@followers følgere</span>
+                }
+                <span> · følger @following</span>
+            </p>
+            @if (currentUserId is not null && currentUserId != user.Id)
+            {
+                <MudButton Variant="@(IsFollowing ? Variant.Outlined : Variant.Filled)"
+                           Size="Size.Small"
+                           DisableElevation="true"
+                           Style="@ButtonStyle"
+                           OnClick="ToggleFollowAsync">
+                    @(IsFollowing ? "Unfollow" : "Follow")
+                </MudButton>
+            }
         </header>
 
         @if (posts.Count == 0)
@@ -50,20 +74,65 @@
 </section>
 
 @code {
+
     [Parameter]
     public string UserId { get; set; } = string.Empty;
 
+    private string? currentUserId;
+    private bool IsFollowing;
     private ApplicationUser? user;
     private List<Post> posts = [];
     private bool isLoading = true;
+    private int followers;
+    private int following;
+
+    private string ButtonStyle =>
+    "border-radius: 999px; text-transform: none; padding: 4px 24px; " +
+    (IsFollowing
+        ? "color: #16a34a; border-color: #16a34a;"
+        : "background-color: #16a34a; color: white;");
 
     private string DisplayName => string.IsNullOrWhiteSpace(user?.Name) ? "Maker" : user.Name;
+
+    private async Task ToggleFollowAsync()
+    {
+        if (currentUserId is null || user is null)
+        {
+            return;
+        }
+
+        if (IsFollowing)
+        {
+            await FollowService.UnfollowUserAsync(currentUserId, user.Id);  // stop med at følge
+        }
+        else
+        {
+            await FollowService.FollowUserAsync(currentUserId, user.Id); // begynd at følge
+        }
+
+        IsFollowing = !IsFollowing;
+        followers = (await FollowService.GetFollowersAsync(user.Id)).Count;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
         isLoading = true;
         user = await UserDirectory.FindByIdAsync(UserId);
         posts = user is null ? [] : await PostService.GetUserPostsAsync(user.Id);
+
+        if (user is not null)
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            followers = (await FollowService.GetFollowersAsync(user.Id)).Count;
+            following = (await FollowService.GetFollowingAsync(user.Id)).Count;
+            if (currentUserId is not null)
+            {
+                IsFollowing = await FollowService.IsFollowingAsync(currentUserId, user.Id);
+            }
+        }
+
         isLoading = false;
     }
 }
