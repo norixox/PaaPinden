@@ -25,6 +25,24 @@
             <div class="community-post-description">@((MarkupString)Post.Description)</div>
         }
 
+        @if (!string.IsNullOrWhiteSpace(Post.Yarn) || !string.IsNullOrWhiteSpace(Post.NeedleSize) || !string.IsNullOrWhiteSpace(Post.Difficulty))
+        {
+            <div class="pattern-box">
+                @if (!string.IsNullOrWhiteSpace(Post.Yarn))
+                {
+                    <span>Garn: @Post.Yarn</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Post.NeedleSize))
+                {
+                    <span>Nål størrelse: @Post.NeedleSize</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Post.Difficulty))
+                {
+                    <span>Sværhedsgrad: @Post.Difficulty</span>
+                }
+            </div>
+        }
+
         <div class="community-post-actions">
             @if (!string.IsNullOrWhiteSpace(CurrentUserId))
             {

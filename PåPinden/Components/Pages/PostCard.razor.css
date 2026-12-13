@@ -250,3 +250,15 @@
         animation: none;
     }
 }
+
+.pattern-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #edf2e9;
+    color: #344b39;
+    font-size: 0.85rem;
+}

@@ -18,7 +18,7 @@
 }
 else
 {
-    <MudTextField T="string" @bind-Value="post.Caption" Label="Caption" Variant="Variant.Outlined" />
+<MudTextField T="string" @bind-Value="post.Caption" Label="Caption" Variant="Variant.Outlined" />
 
     <div class="toolbar">
         <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
@@ -36,6 +36,15 @@ else
             <input type="color" @onchange="ChangeColor" />
         </label>
     </div>
+
+    <MudTextField T="string" @bind-Value="post.Yarn" Label="Garn" Variant="Variant.Outlined" />
+    <MudTextField T="string" @bind-Value="post.NeedleSize" Label="Pindestørrelse" Variant="Variant.Outlined" />
+
+    <MudSelect T="string" @bind-Value="post.Difficulty" Label="Sværhedsgrad" Variant="Variant.Outlined">
+        <MudSelectItem T="string" Value="@("Begynder")">Begynder</MudSelectItem>
+        <MudSelectItem T="string" Value="@("Øvet")">Øvet</MudSelectItem>
+        <MudSelectItem T="string" Value="@("Erfaren")">Erfaren</MudSelectItem>
+    </MudSelect>
 
     <div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="Indsæt tekst...">
     </div>
