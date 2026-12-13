@@ -21,18 +21,54 @@
         <header class="public-profile-header">
             <UserAvatar Size="large" />
             <h1>@DisplayName</h1>
-            <p>
-                @if (followers == 1)
-                {
-                    <span>@followers følger</span>
-                }
+        <p>
+                <button type="button" @onclick="() => showFollowers = !showFollowers">
+                @if (followers.Count == 1)
+                    {
+                        <span>@followers.Count følger</span>
+                    }
                 else
-                {
-                    <span>@followers følgere</span>
-                }
-                <span> · følger @following</span>
-            </p>
-            @if (currentUserId is not null && currentUserId != user.Id)
+                    {
+                        <span>@followers.Count følgere</span>
+                    }
+                </button>
+                <span> · </span>
+                <button type="button" @onclick="() => showFollowing = true">
+                    følger @following.Count
+                </button>
+        </p>
+
+        <MudDialog @bind-Visible="showFollowers">
+                <TitleContent>
+                    Følgere
+                </TitleContent>
+                <DialogContent>
+                @foreach (var follower in followers)
+                    {
+                        <p><a href="@GetUserProfileUrl(follower.Id)">@follower.Name</a></p>
+                    }
+                </DialogContent>
+                <DialogActions>
+                    <MudButton OnClick="() => showFollowers = false">Luk</MudButton>
+                </DialogActions>
+        </MudDialog>
+
+            <MudDialog @bind-Visible="showFollowing">
+                <TitleContent>
+                    Følger
+                </TitleContent>
+                <DialogContent>
+                    @foreach (var followed in following)
+                    {
+                        <p><a href="@GetUserProfileUrl(followed.Id)">@followed.Name</a></p>
+                    }
+                </DialogContent>
+                <DialogActions>
+                    <MudButton OnClick="() => showFollowing = false">Luk</MudButton>
+                </DialogActions>
+            </MudDialog>
+
+    @if (currentUserId is not null && currentUserId != user.Id)
             {
                 <MudButton Variant="@(IsFollowing ? Variant.Outlined : Variant.Filled)"
                            Size="Size.Small"
@@ -42,13 +78,15 @@
                     @(IsFollowing ? "Unfollow" : "Follow")
                 </MudButton>
             }
+
+
         </header>
 
-        @if (posts.Count == 0)
+    @if (posts.Count == 0)
         {
             <p class="public-profile-empty">No posts yet.</p>
         }
-        else
+    else
         {
             <div class="public-profile-posts">
                 @foreach (var post in posts)
@@ -83,8 +121,12 @@
     private ApplicationUser? user;
     private List<Post> posts = [];
     private bool isLoading = true;
-    private int followers;
-    private int following;
+    private List<ApplicationUser> followers = [];
+    private List<ApplicationUser> following = [];
+    private bool showFollowers;
+    private bool showFollowing;
+
+    private static string GetUserProfileUrl(string userId) => $"/users/{Uri.EscapeDataString(userId)}";
 
     private string ButtonStyle =>
     "border-radius: 999px; text-transform: none; padding: 4px 24px; " +
@@ -111,11 +153,13 @@
         }
 
         IsFollowing = !IsFollowing;
-        followers = (await FollowService.GetFollowersAsync(user.Id)).Count;
+        followers = await FollowService.GetFollowersAsync(user.Id);
     }
 
     protected override async Task OnParametersSetAsync()
     {
+        showFollowing = false;
+        showFollowers = false;
         isLoading = true;
         user = await UserDirectory.FindByIdAsync(UserId);
         posts = user is null ? [] : await PostService.GetUserPostsAsync(user.Id);
@@ -125,8 +169,8 @@
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
             currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            followers = (await FollowService.GetFollowersAsync(user.Id)).Count;
-            following = (await FollowService.GetFollowingAsync(user.Id)).Count;
+            followers = await FollowService.GetFollowersAsync(user.Id);
+            following = await FollowService.GetFollowingAsync(user.Id);
             if (currentUserId is not null)
             {
                 IsFollowing = await FollowService.IsFollowingAsync(currentUserId, user.Id);
