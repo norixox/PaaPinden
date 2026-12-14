@@ -3,6 +3,7 @@
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IUserDirectoryService UserDirectory
+@using PåPinden.Components.Pages
 
 <div class="nav-menu">
     <a class="brand" href="/" @onclick='() => InvokeAction("feed")' aria-label="PåPinden home">
@@ -26,8 +27,13 @@
             <span>Create</span>
         </NavLink>
 
-        <button class="nav-link action-link @(ActiveAction == "notifications" ? "active" : string.Empty)" type="button" @onclick='() => InvokeAction("notifications")' aria-label="Notifications">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 4.7-8.8 11.4-8.8 11.4S3.2 13.5 3.2 8.8A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z" /></svg>
+        <button class="nav-link action-link @(showNotifications ? "active" : string.Empty)"
+                type="button"
+                @onclick="ToggleNotifications"
+                aria-label="Notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.8 8.8c0 4.7-8.8 11.4-8.8 11.4S3.2 13.5 3.2 8.8A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z" />
+            </svg>
             <span>Activity</span>
         </button>
 
@@ -50,7 +56,6 @@
                 </button>
             </NotAuthorized>
         </AuthorizeView>
-
 
         <AuthorizeView>
             <Authorized>
@@ -95,12 +100,28 @@
     </div>
 </div>
 
+@if (showNotifications)
+{
+    <div class="notif-overlay" @onclick="CloseNotifications"></div>
+    <div class="notif-popup" @onclick:stopPropagation="true">
+        <div class="notif-popup-header">
+            <h3>Activity</h3>
+            <button type="button" class="notif-close" @onclick="CloseNotifications">✕</button>
+        </div>
+        <Notifications />
+    </div>
+}
+
 @code {
     [Parameter]
     public string? ActiveAction { get; set; }
 
     [Parameter]
     public EventCallback<string> OnAction { get; set; }
+
+    private bool showNotifications;
+    private void ToggleNotifications() => showNotifications = !showNotifications;
+    private void CloseNotifications() => showNotifications = false;
 
     private string? currentUrl;
     private string? accountDisplayName;
