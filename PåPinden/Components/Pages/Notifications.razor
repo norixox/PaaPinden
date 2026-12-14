@@ -1,0 +1,41 @@
+﻿@inject IReactionService ReactionService
+@inject AuthenticationStateProvider AuthStateProvider
+@using System.Security.Claims
+@using PåPinden.Components.Models
+
+@if (isLoading)
+{
+    <p class="notif-empty">Indlæser...</p>
+}
+else if (notifications.Count == 0)
+{
+    <p class="notif-empty">Ingen notifikationer endnu.</p>
+}
+else
+{
+    <div class="notification-list">
+        @foreach (var n in notifications)
+        {
+            <NotificationCard Notification="n" />
+        }
+    </div>
+}
+
+@code {
+    private List<Reaction> notifications = new();
+    private string? userId;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            notifications = await ReactionService.GetNotificationsAsync(userId);
+        }
+
+        isLoading = false;
+    }
+}

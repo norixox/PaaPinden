@@ -110,3 +110,90 @@ h1:focus {
         margin: 12px 0;
         object-fit: contain;
     }
+
+.notif-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 9998;
+}
+
+.notif-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 420px;
+    max-width: 90vw;
+    max-height: 75vh;
+    overflow-y: auto;
+    background: #fffdf9;
+    border: 1px solid #e4ddd2;
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    z-index: 9999;
+    padding: 18px;
+}
+
+.notif-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee5d8;
+}
+
+.notif-close {
+    background: transparent;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: #666;
+}
+
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+}
+
+.notif-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 8px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: inherit;
+}
+
+    .notif-item:hover {
+        background: #f5efe4;
+    }
+
+.notif-icon {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.notif-content {
+    flex: 1;
+}
+
+.notif-text {
+    font-size: 0.93rem;
+    color: #222;
+}
+
+.notif-date {
+    font-size: 0.78rem;
+    color: #8a8175;
+    margin-top: 3px;
+}
+
+.notif-empty {
+    color: #777;
+    margin: 12px 0;
+}

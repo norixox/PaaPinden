@@ -1,0 +1,60 @@
+﻿@using PåPinden.Components.Models
+
+<a class="notif-item" href="/post/@Notification.PostId">
+    <div class="notif-icon">
+        @if (Notification.Type == ReactionType.Like)
+        {
+            <span>❤️</span>
+        }
+        else if (Notification.Type == ReactionType.Comment)
+        {
+            <span>💬</span>
+        }
+        else if (Notification.Type == ReactionType.Share)
+        {
+            <span>📤</span>
+        }
+        else
+        {
+            <span>🔔</span>
+        }
+    </div>
+
+    <div class="notif-content">
+        <div class="notif-text">
+            <strong>@GetDisplayName(Notification)</strong>
+
+            @if (Notification.Type == ReactionType.Like)
+            {
+                <span> likede dit opslag</span>
+            }
+            else if (Notification.Type == ReactionType.Comment)
+            {
+                <span> kommenterede: <em>“@Notification.Text”</em></span>
+            }
+            else if (Notification.Type == ReactionType.Share)
+            {
+                <span> delte dit opslag</span>
+            }
+        </div>
+
+        <div class="notif-date">
+            @Notification.Date.ToString("dd. MMM yyyy · HH:mm")
+        </div>
+    </div>
+</a>
+
+@code {
+    [Parameter] public Reaction Notification { get; set; } = null!;
+
+    private static string GetDisplayName(Reaction n)
+    {
+        if (!string.IsNullOrWhiteSpace(n.User?.Name))
+            return n.User.Name;
+
+        if (!string.IsNullOrWhiteSpace(n.User?.UserName))
+            return n.User.UserName;
+
+        return "En bruger";
+    }
+}
