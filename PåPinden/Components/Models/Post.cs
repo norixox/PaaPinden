@@ -13,5 +13,8 @@ namespace PåPinden.Components.Models
         public string OwnerId { get; set; } = string.Empty;
         public ApplicationUser? Owner { get; set; }
         public ICollection<Reaction> Reactions { get; set; } = new List<Reaction>();
+        public string Yarn { get; set; } = string.Empty;
+        public string NeedleSize { get; set; } = string.Empty;
+        public string Difficulty { get; set; } = string.Empty;
     }
 }

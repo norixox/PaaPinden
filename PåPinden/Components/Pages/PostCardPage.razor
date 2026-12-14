@@ -1,0 +1,43 @@
+@page "/post/{PostId:guid}"
+@using System.Security.Claims
+@inject IPostService PostService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>@(post?.Caption is { Length: > 0 } caption ? caption : "Post")</PageTitle>
+
+<section class="post-card-page">
+    <a class="post-card-back" href="/discover">Discover</a>
+
+    @if (isLoading)
+    {
+        <div class="post-card-loading" aria-hidden="true"></div>
+    }
+    else if (post is null)
+    {
+        <p>Post not found.</p>
+    }
+    else
+    {
+        <CascadingValue Value="currentUserId">
+            <PostCard Post="post" />
+        </CascadingValue>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid PostId { get; set; }
+
+    private Post? post;
+    private string currentUserId = string.Empty;
+    private bool isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        currentUserId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        post = await PostService.GetPostByIdAsync(PostId);
+        isLoading = false;
+    }
+}
