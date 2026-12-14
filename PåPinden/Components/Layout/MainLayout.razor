@@ -7,6 +7,7 @@
 <MudDialogProvider />
 <MudThemeProvider />
 <MudPopoverProvider />
+<MudXProvider />
 
 <div class="app-shell">
     <aside class="sidebar-shell" aria-label="Main navigation">
@@ -171,9 +172,12 @@
                 OpenCreatePost();
                 break;
             case "notifications":
-            case "messages":
                 searchOpen = false;
                 activePanel = action;
+                break;
+                // Beskeder i menuen åbner chatsiden
+            case "messages":
+                NavigationManager.NavigateTo("/chat");
                 break;
         }
     }
