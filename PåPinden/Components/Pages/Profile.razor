@@ -5,14 +5,63 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IUserDirectoryService UserDirectory
 @inject IPostService PostService
+@inject IFollowService FollowService
 @inject IReactionService ReactionService
 
 <PageTitle>Profile</PageTitle>
 
-<section class="profile-page">
+    <section class="profile-page">
     <header class="profile-header">
         <UserAvatar Size="large" />
         <h1>@DisplayName</h1>
+        <p>
+            <button type="button" @onclick="() => showFollowers = !showFollowers">
+    @if (followers.Count == 1)
+        {
+           <span>@followers.Count følger</span>
+        }
+    else
+        {
+           <span>@followers.Count følgere</span>
+        }
+        </button>
+            <span> · </span>
+            <button type="button" @onclick="() => showFollowing = true">
+                følger @following.Count
+            </button>
+        </p>
+
+
+    <MudDialog @bind-Visible="showFollowers">
+            <TitleContent>
+        Følgere
+            </TitleContent>
+            <DialogContent>
+    @foreach (var follower in followers)
+         {
+                    <p><a href="@GetUserProfileUrl(follower.Id)">@follower.Name</a></p>
+         }
+    </DialogContent>
+    <DialogActions>
+            <MudButton OnClick="() => showFollowers = false">Luk</MudButton>
+     </DialogActions>
+    </MudDialog>
+
+        <MudDialog @bind-Visible="showFollowing">
+            <TitleContent>
+                Følger
+            </TitleContent>
+            <DialogContent>
+                @foreach (var followed in following)
+                {
+                    <p><a href="@GetUserProfileUrl(followed.Id)">@followed.Name</a></p>
+                }
+            </DialogContent>
+            <DialogActions>
+                <MudButton OnClick="() => showFollowing = false">Luk</MudButton>
+            </DialogActions>
+        </MudDialog>
+
     </header>
 
     <nav class="profile-tabs" aria-label="Profile posts">
@@ -69,6 +118,10 @@
     private string? profileName;
     private string? userId;
     private bool isLoading = true;
+    private List<ApplicationUser> followers = [];
+    private List<ApplicationUser> following = [];
+    private bool showFollowing;
+    private bool showFollowers;
 
     [SupplyParameterFromQuery(Name = "tab")]
     public string? Tab { get; set; }
@@ -94,10 +147,14 @@
             profileName = user.Name;
             posts = await PostService.GetUserPostsAsync(user.Id);
             savedPosts = await ReactionService.GetSavedPostsAsync(user.Id);
+            followers = await FollowService.GetFollowersAsync(user.Id);
+            following = await FollowService.GetFollowingAsync(user.Id);
         }
 
         isLoading = false;
     }
+
+    
 
     private async Task UnsavePostAsync(Guid postId)
     {

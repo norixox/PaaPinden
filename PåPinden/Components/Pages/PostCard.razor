@@ -25,6 +25,24 @@
             <div class="community-post-description">@((MarkupString)Post.Description)</div>
         }
 
+        @if (!string.IsNullOrWhiteSpace(Post.Yarn) || !string.IsNullOrWhiteSpace(Post.NeedleSize) || !string.IsNullOrWhiteSpace(Post.Difficulty))
+        {
+            <div class="pattern-box">
+                @if (!string.IsNullOrWhiteSpace(Post.Yarn))
+                {
+                    <span>Garn: @Post.Yarn</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Post.NeedleSize))
+                {
+                    <span>Nål størrelse: @Post.NeedleSize</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Post.Difficulty))
+                {
+                    <span>Sværhedsgrad: @Post.Difficulty</span>
+                }
+            </div>
+        }
+
         <div class="community-post-actions">
             @if (!string.IsNullOrWhiteSpace(CurrentUserId))
             {
@@ -58,6 +76,13 @@
             {
                 <a class="community-post-signin" href="@LoginUrl" data-enhance-nav="false">Sign in to like or save</a>
             }
+
+            @if (!string.IsNullOrWhiteSpace(CurrentUserId) && Post.OwnerId == CurrentUserId)
+            {
+                <button type="button" class="community-post-action" @onclick="GoToEdit">
+                    <span>Rediger</span>
+                </button>
+            }
         </div>
 
         @if (ShowComments)
@@ -90,6 +115,7 @@
                     <a class="community-post-signin" href="@LoginUrl" data-enhance-nav="false">Sign in to comment</a>
                 }
             </section>
+
         }
     </div>
 </article>
@@ -143,6 +169,8 @@
     }
 
     private static string GetProfileUrl(string userId) => $"/users/{Uri.EscapeDataString(userId)}";
+
+    private void GoToEdit() => Navigation.NavigateTo($"/posts/edit/{Post.PostId}");
 
     private async Task ToggleLike()
     {

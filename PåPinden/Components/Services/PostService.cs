@@ -1,4 +1,5 @@
 using Ganss.Xss;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PåPinden.Components.Data;
 using PåPinden.Components.Models;
@@ -49,7 +50,7 @@ public class PostService : IPostService
             .ToListAsync();
     }
 
-    public async Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl)
+    public async Task<Post> CreatePostAsync(string userId, string caption, string description, string photoUrl, string yarn, string needleSize, string difficulty)
     {
         await using var db = await contextFactory.CreateDbContextAsync();
         var sanitizer = new HtmlSanitizer();
@@ -60,6 +61,9 @@ public class PostService : IPostService
             Caption = sanitizer.Sanitize(caption.Trim()),
             Description = sanitizer.Sanitize(description.Trim()),
             PhotoUrl = sanitizer.Sanitize(photoUrl.Trim()),
+            Yarn = yarn.Trim(),
+            NeedleSize = needleSize.Trim(),
+            Difficulty = difficulty,
         };
 
         db.Posts.Add(post);
@@ -87,4 +91,27 @@ public class PostService : IPostService
             .Include(post => post.Owner)
             .FirstOrDefaultAsync(post => post.PostId == postId);
     }
+
+    public async Task UpdateAsync(Post post, string userId)
+    {
+
+        await using var db = await contextFactory.CreateDbContextAsync();
+        var existing = await db.Posts.FirstOrDefaultAsync(p => p.PostId == post.PostId && p.OwnerId == userId);
+        if (existing is null)
+        {
+            return;
+        }
+
+        var sanitizer = new HtmlSanitizer();
+        existing.Caption = sanitizer.Sanitize((post.Caption ?? "").Trim());
+        existing.Description = sanitizer.Sanitize((post.Description ?? "").Trim());
+        existing.PhotoUrl = sanitizer.Sanitize((post.PhotoUrl ?? "").Trim());
+        existing.Yarn = (post.Yarn ?? "").Trim();
+        existing.NeedleSize = (post.NeedleSize ?? "").Trim();
+        existing.Difficulty = post.Difficulty ?? "";
+
+        await db.SaveChangesAsync();
+    }
+    
 }
+

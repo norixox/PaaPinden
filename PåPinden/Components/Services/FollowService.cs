@@ -34,7 +34,7 @@ public class FollowService : IFollowService
         {
             FollowerId = followerId,
             FollowingId = followingId,
-            Status = FollowType.Pending,
+            Status = FollowType.Accepted,
             Date = DateTime.Now
         });
         await db.SaveChangesAsync();

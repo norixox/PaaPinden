@@ -7,6 +7,14 @@
 @inject ILogger<CreatePostForm> Logger
 
 <MudTextField T="string" @bind-Value="caption" Label="Caption" Variant="Variant.Outlined" />
+<MudTextField T="string" @bind-Value="yarn" Label="Garn" Variant="Variant.Outlined" />
+<MudTextField T="string" @bind-Value="needleSize" Label="Pindestørrelse" Variant="Variant.Outlined" />
+
+<MudSelect T="string" @bind-Value="difficulty" Label="Sværhedsgrad" Variant="Variant.Outlined">
+    <MudSelectItem T="string" Value="@("Begynder")">Begynder</MudSelectItem>
+    <MudSelectItem T="string" Value="@("Øvet")">Øvet</MudSelectItem>
+    <MudSelectItem T="string" Value="@("Erfaren")">Erfaren</MudSelectItem>
+</MudSelect>
 
 <div class="toolbar">
     <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
@@ -39,6 +47,9 @@ Submit
 </MudButton>
 
 @code {
+    private string yarn = string.Empty;
+    private string needleSize = string.Empty;
+    private string difficulty = string.Empty;
     private string? photoUrl;
     private ElementReference editorRef;
     private string caption = string.Empty;
@@ -66,7 +77,7 @@ Submit
                 return;
             }
 
-            await PostService.CreatePostAsync(userId, caption, html, photoUrl ?? string.Empty);
+            await PostService.CreatePostAsync(userId, caption, html, photoUrl ?? string.Empty, yarn, needleSize, difficulty);
             Navigation.NavigateTo("/");
         }
         catch (Exception exception)

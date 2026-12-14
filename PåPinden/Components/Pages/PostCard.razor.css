@@ -39,8 +39,9 @@
 .community-post-image {
     display: block;
     width: 100%;
+    height: auto;
     max-height: 560px;
-    object-fit: cover;
+    object-fit: contain;
     background: #fbfaf7;
 }
 
@@ -248,4 +249,16 @@
     .like-icon.liked {
         animation: none;
     }
+}
+
+.pattern-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #edf2e9;
+    color: #344b39;
+    font-size: 0.85rem;
 }
