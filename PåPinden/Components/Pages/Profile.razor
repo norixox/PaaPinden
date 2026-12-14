@@ -18,23 +18,23 @@
             <button type="button" @onclick="() => showFollowers = !showFollowers">
     @if (followers.Count == 1)
         {
-           <span>@followers.Count følger</span>
+           <span>@followers.Count followers</span>
         }
     else
         {
-           <span>@followers.Count følgere</span>
+           <span>@followers.Count followers</span>
         }
         </button>
             <span> · </span>
             <button type="button" @onclick="() => showFollowing = true">
-                følger @following.Count
+                following @following.Count
             </button>
         </p>
 
 
     <MudDialog @bind-Visible="showFollowers">
             <TitleContent>
-        Følgere
+        Followers
             </TitleContent>
             <DialogContent>
     @foreach (var follower in followers)
@@ -49,7 +49,7 @@
 
         <MudDialog @bind-Visible="showFollowing">
             <TitleContent>
-                Følger
+                Following
             </TitleContent>
             <DialogContent>
                 @foreach (var followed in following)

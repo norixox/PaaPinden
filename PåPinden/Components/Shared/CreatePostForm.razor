@@ -7,13 +7,13 @@
 @inject ILogger<CreatePostForm> Logger
 
 <MudTextField T="string" @bind-Value="caption" Label="Caption" Variant="Variant.Outlined" />
-<MudTextField T="string" @bind-Value="yarn" Label="Garn" Variant="Variant.Outlined" />
-<MudTextField T="string" @bind-Value="needleSize" Label="Pindestørrelse" Variant="Variant.Outlined" />
+<MudTextField T="string" @bind-Value="yarn" Label="Yarn" Variant="Variant.Outlined" />
+<MudTextField T="string" @bind-Value="needleSize" Label="Needle Size" Variant="Variant.Outlined" />
 
-<MudSelect T="string" @bind-Value="difficulty" Label="Sværhedsgrad" Variant="Variant.Outlined">
-    <MudSelectItem T="string" Value="@("Begynder")">Begynder</MudSelectItem>
-    <MudSelectItem T="string" Value="@("Øvet")">Øvet</MudSelectItem>
-    <MudSelectItem T="string" Value="@("Erfaren")">Erfaren</MudSelectItem>
+<MudSelect T="string" @bind-Value="difficulty" Label="Difficulty" Variant="Variant.Outlined">
+    <MudSelectItem T="string" Value="@("Beginner")">Beginner</MudSelectItem>
+    <MudSelectItem T="string" Value="@("Intermediate")">Intermediate</MudSelectItem>
+    <MudSelectItem T="string" Value="@("Advanced")">Advanced</MudSelectItem>
 </MudSelect>
 
 <div class="toolbar">
@@ -34,7 +34,7 @@
 </div>
 
 
-<div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="Indsæt tekst...">
+<div class="editor" contenteditable="true" @ref="editorRef" data-placeholder="input Text...">
     </div>
 
 <InputFile OnChange="OnFileSelected" accept="image/*" />
